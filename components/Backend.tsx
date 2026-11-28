@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import {
   cubeMoves,
   faceletsFor,
+  flushSync,
   getLog,
   onEntries,
   syncStatus,
@@ -67,11 +68,27 @@ export function CubeLogPanel({ onSelect }: { onSelect?: (position: number) => vo
 
 function SolanaPanel() {
   const [status, setStatus] = useState<SyncStatus | null | undefined>(undefined);
+  const [syncing, setSyncing] = useState(false);
+  const [message, setMessage] = useState("");
+  const refresh = () => void syncStatus().then(setStatus, () => setStatus(null));
   useEffect(() => {
-    const refresh = () => void syncStatus().then(setStatus, () => setStatus(null));
     refresh();
     return onEntries(refresh);
   }, []);
+
+  async function syncNow() {
+    setSyncing(true);
+    setMessage("");
+    try {
+      const { signature } = await flushSync();
+      setMessage(signature ? "Synced to Solana." : "Nothing to sync.");
+    } catch {
+      setMessage(navigator.onLine ? "Sync failed. Try again." : "You're offline. Sync when you're back online.");
+    } finally {
+      setSyncing(false);
+      refresh();
+    }
+  }
   return (
     <section aria-labelledby="solana-heading" className="backend-panel">
       <h2 id="solana-heading">Solana</h2>
@@ -95,6 +112,14 @@ function SolanaPanel() {
           <dd>{status.unsyncedCount === 1 ? "1 entry" : `${status.unsyncedCount} entries`}</dd>
         </dl>
       ) : null}
+      {status && (
+        <button type="button" onClick={() => void syncNow()} disabled={syncing || status.unsyncedCount === 0}>
+          {syncing ? "Syncing…" : "Sync now"}
+        </button>
+      )}
+      <p role="status" aria-live="polite">
+        {message}
+      </p>
     </section>
   );
 }
