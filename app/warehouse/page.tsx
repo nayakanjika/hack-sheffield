@@ -70,16 +70,29 @@ const MESSAGE: CSSProperties = { padding: 40, fontFamily: theme.font, fontSize: 
 const SHADOW = "0 2px 8px rgba(0, 0, 0, 0.15)";
 const PANEL: CSSProperties = {
   background: theme.card, border: `1px solid ${theme.cardBorder}`, borderRadius: 8, padding: 12,
-  display: "flex", flexDirection: "column", gap: 6, fontSize: 13, color: theme.text, width: 260, boxShadow: SHADOW,
+  display: "flex", flexDirection: "column", gap: 6, fontSize: 13, color: theme.text, width: 280, boxShadow: SHADOW,
 };
 const BUTTON: CSSProperties = {
   padding: "7px 10px", borderRadius: 6, border: `1px solid ${theme.cardBorder}`, background: theme.card,
   fontFamily: theme.font, fontSize: 13, color: theme.text, cursor: "pointer", textAlign: "left",
-  overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+  display: "block", width: "100%", minHeight: 0, lineHeight: 1.35, whiteSpace: "normal",
 };
 const ADD_BUTTON: CSSProperties = { ...BUTTON, background: theme.bar.bg, color: theme.bar.text, border: "none", fontWeight: 600 };
 const DEMO_TOGGLE: CSSProperties = {
-  ...BUTTON, background: theme.bar.bg, color: theme.bar.text, border: "none", fontWeight: 600, boxShadow: SHADOW,
+  ...BUTTON, background: theme.bar.bg, color: theme.bar.text, border: "none", fontWeight: 600, boxShadow: SHADOW, width: "auto",
+};
+const MOVE_BOX: CSSProperties = {
+  border: `1px solid ${theme.cardBorder}`, borderRadius: 6, padding: "8px 10px",
+  display: "flex", flexDirection: "column", gap: 6,
+};
+const MOVE_SELECT: CSSProperties = {
+  flex: 1, minWidth: 0, height: 32, minHeight: 0, padding: "0 6px", borderRadius: 6,
+  border: `1px solid ${theme.cardBorder}`, background: theme.card, color: theme.text,
+  fontFamily: theme.font, fontSize: 13,
+};
+const MOVE_BUTTON: CSSProperties = {
+  height: 32, minHeight: 0, minWidth: 0, padding: "0 12px", borderRadius: 6, border: "none",
+  background: theme.bar.bg, color: theme.bar.text, fontFamily: theme.font, fontSize: 13, fontWeight: 600, cursor: "pointer",
 };
 const PLAY_BAR: CSSProperties = {
   position: "absolute", bottom: 16, left: "50%", transform: "translateX(-50%)", maxWidth: "60vw",
@@ -147,6 +160,7 @@ export default function WarehousePage() {
   const [view, setView] = useState<View>("user");
   const [demoOpen, setDemoOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [moveToId, setMoveToId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const demoIndex = useRef(0);
@@ -233,12 +247,13 @@ export default function WarehousePage() {
       return index >= 0 ? { type: "todo", index, done: true } : null;
     });
 
-  const moveLetter = () =>
-    changeSelected("moved", (root, letter) => {
-      const folders = root.children.filter((c) => c.kind === "folder");
-      if (folders.length < 2) return null;
+  // Moves the selected letter into the drawer chosen in the "Move to" list.
+  const moveLetter = (destination: TreeNode | undefined) =>
+    changeSelected(`moved to ${destination?.name ?? "another drawer"}`, (root, letter) => {
+      if (!destination) return null;
+      const to = root.children.find((c) => c.kind === "folder" && c.id === destination.id);
       const from = topFolderOf(root, letter.id);
-      const to = folders[(folders.indexOf(from ?? folders[0]) + 1) % folders.length];
+      if (!to || to.id === from?.id) return null;
       return { type: "move", parentId: to.id };
     });
 
@@ -267,6 +282,15 @@ export default function WarehousePage() {
   const selected = findFile(tree, selectedId);
   const target = selected ? `: ${selected.name}` : "";
   const letterButton: CSSProperties = { ...BUTTON, opacity: selected ? 1 : 0.55 };
+
+  // The "Move to" list: every drawer except the one the selected letter is already in.
+  const drawers = tree.children.filter((c) => c.kind === "folder");
+  const currentDrawer = selected ? topFolderOf(tree, selected.id) : undefined;
+  const moveOptions = drawers.filter((d) => d.id !== currentDrawer?.id);
+  const destination = moveOptions.find((d) => d.id === moveToId) ?? moveOptions[0];
+  const moveLabel = selected
+    ? `Move ${selected.name} from ${currentDrawer?.name ?? "the top level"} to`
+    : "Move a letter to";
 
   return (
     <main style={{ position: "relative", width: "100vw", height: "100vh", maxWidth: "none", margin: 0, padding: 0, display: "block", fontFamily: theme.font }}>
@@ -306,7 +330,27 @@ export default function WarehousePage() {
               Add a letter
             </button>
             <button type="button" className="cw-focus" style={letterButton} onClick={tickTodo}>Tick a to-do{target}</button>
-            <button type="button" className="cw-focus" style={letterButton} onClick={moveLetter}>Move{target}</button>
+
+            <div style={{ ...MOVE_BOX, opacity: selected ? 1 : 0.55 }}>
+              <label htmlFor="move-to" style={{ fontSize: 12, color: theme.textMuted }}>{moveLabel}</label>
+              <div style={{ display: "flex", gap: 6 }}>
+                <select
+                  id="move-to"
+                  className="cw-focus"
+                  style={MOVE_SELECT}
+                  value={destination?.id ?? ""}
+                  onChange={(e) => setMoveToId(Number(e.target.value))}
+                >
+                  {moveOptions.map((d) => (
+                    <option key={d.id} value={d.id}>{d.name}</option>
+                  ))}
+                </select>
+                <button type="button" className="cw-focus" style={MOVE_BUTTON} onClick={() => moveLetter(destination)}>
+                  Move
+                </button>
+              </div>
+            </div>
+
             <button type="button" className="cw-focus" style={letterButton} onClick={deleteLetter}>Delete{target}</button>
             <button
               type="button"
