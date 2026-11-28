@@ -133,7 +133,8 @@ ${JSON.stringify(draft)}`,
     if (checked.removed.length) {
       console.info("[checker] removed/changed:", checked.removed);
     }
-    const proposal: Proposal = { ...normalise(checked.draft), language, readingLevel };
+    // The Checker verifies claims; the drawer is the Explainer's call (it sees the drawer labels).
+    const proposal: Proposal = { ...normalise({ ...checked.draft, drawer: draft.drawer }), language, readingLevel };
     return proposal;
   },
 });
