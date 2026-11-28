@@ -140,3 +140,99 @@ describe("box", () => {
     expect(await log.maxPosition()).toBe(entries.at(-1)!.position);
   }, 60_000);
 });
+
+describe("applyChange", () => {
+  it("moving a node changes only its header cube and updates sizes on reload", async () => {
+    const { box, key, log } = freshBox();
+    const [money, housing] = (await box.loadTree()).children;
+    const { nodeId, entries: filed } = await box.fileLetter(fixtureLetters[0], money.id);
+    const before = new Map<number, string[]>();
+    for (let p = 0; p <= filed.at(-1)!.position; p++) before.set(p, await box.cubeMoves(p));
+
+    const { entries } = await box.applyChange(nodeId, { type: "move", parentId: housing.id });
+    expect(entries.map((e) => e.position)).toEqual([nodeId]);
+    for (const [p, moves] of before) {
+      expect(await box.cubeMoves(p)).toEqual(p === nodeId ? [...moves, entries[0].moves] : moves);
+    }
+
+    const tree = await createBox({ key, log, solver }).loadTree(); // reload
+    expect(find(tree, nodeId)!.parentId).toBe(housing.id);
+    expect(find(tree, money.id)!.totalCubes).toBe(6);
+    expect(find(tree, housing.id)!.totalCubes).toBe(6 + filed.length);
+    expect(find(tree, nodeId)!.record).toEqual(fixtureLetters[0]);
+    checkSizes(tree);
+  }, 120_000);
+
+  it("refuses moves that make no sense", async () => {
+    const { box } = freshBox();
+    const legal = (await box.loadTree()).children[3];
+    const { nodeId: inner } = await box.createFolder("Inner", legal.id);
+    await expect(box.applyChange(legal.id, { type: "move", parentId: inner })).rejects.toThrow(/into itself/);
+    await expect(box.applyChange(legal.id, { type: "move", parentId: legal.id })).rejects.toThrow(/into itself/);
+    await expect(box.applyChange(0, { type: "move", parentId: legal.id })).rejects.toThrow(/root/);
+    expect((await box.applyChange(inner, { type: "move", parentId: legal.id })).entries).toEqual([]); // already there
+  }, 60_000);
+
+  it("renames a folder, rewriting only the cubes that change", async () => {
+    const { box } = freshBox();
+    const money = (await box.loadTree()).children[0];
+    const { entries } = await box.applyChange(money.id, { type: "rename", name: "Mone" });
+    // "Money" -> "Mone": header (length), first name cube, checksum.
+    expect(entries.map((e) => e.position)).toEqual([money.id + 1, money.id + 5, money.id]);
+    expect((await box.loadTree()).children[0].name).toBe("Mone");
+    await box.applyChange(money.id, { type: "rename", name: "Bills and money, 2026–27" });
+    expect((await box.loadTree()).children[0].name).toBe("Bills and money, 2026–27");
+    await expect(box.applyChange(money.id, { type: "rename", name: "x".repeat(33) })).rejects.toThrow(/too long/);
+  }, 60_000);
+
+  it("to-do, read and archive twist only the status cube", async () => {
+    const { box } = freshBox();
+    const money = (await box.loadTree()).children[0];
+    const record = fixtureLetters[0]; // 2 to-dos
+    const { nodeId } = await box.fileLetter(record, money.id);
+    const statusCube = nodeId + 1;
+
+    for (const change of [
+      { type: "todo", index: 1, done: true },
+      { type: "read" },
+      { type: "archive" },
+    ] as const) {
+      const { entries } = await box.applyChange(nodeId, change);
+      expect(entries.map((e) => e.position)).toEqual([statusCube]);
+    }
+    expect((await box.applyChange(nodeId, { type: "read" })).entries).toEqual([]); // no change, no twist
+    expect(find(await box.loadTree(), nodeId)!.status).toEqual({ read: true, archived: true, todosDone: [false, true] });
+
+    await box.applyChange(nodeId, { type: "todo", index: 1, done: false });
+    expect(find(await box.loadTree(), nodeId)!.status!.todosDone).toEqual([false, false]);
+    await expect(box.applyChange(nodeId, { type: "todo", index: 2, done: true })).rejects.toThrow(/No to-do/);
+    await expect(box.applyChange(money.id, { type: "read" })).rejects.toThrow(/Only letters/);
+  }, 120_000);
+
+  it("delete hides the node (and anything inside it) and fixes sizes", async () => {
+    const { box } = freshBox();
+    const other = (await box.loadTree()).children[4];
+    const { nodeId: folder } = await box.createFolder("Old", other.id);
+    const { nodeId: file } = await box.fileLetter(fixtureLetters[2], folder);
+    const { entries } = await box.applyChange(folder, { type: "delete" });
+    expect(entries.map((e) => e.position)).toEqual([folder]);
+    const tree = await box.loadTree();
+    expect(find(tree, folder)).toBeUndefined();
+    expect(find(tree, file)).toBeUndefined();
+    expect(find(tree, other.id)!.totalCubes).toBe(6);
+    checkSizes(tree);
+    await expect(box.applyChange(folder, { type: "read" })).rejects.toThrow(/No node/);
+    await expect(box.applyChange(0, { type: "delete" })).rejects.toThrow(/root/);
+  }, 120_000);
+
+  it("decodeCube shows role, node and unmasked bytes", async () => {
+    const { box } = freshBox();
+    const money = (await box.loadTree()).children[0];
+    expect(await box.decodeCube(money.id)).toEqual({ role: "header", nodeId: money.id, bytesHex: "c000000004000005" });
+    expect(await box.decodeCube(money.id + 1)).toEqual({
+      role: "data",
+      nodeId: money.id,
+      bytesHex: Buffer.from("Money\0\0\0").toString("hex"),
+    });
+  }, 60_000);
+});

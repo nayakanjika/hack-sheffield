@@ -2,8 +2,11 @@
 import { openCubeLog, type CubeLog } from "../db";
 import type { LetterRecord } from "../types";
 import { type Box, createBox } from "./box";
-import { loadOrCreateBoxKey } from "./keys";
+import { loadOrCreateBoxKey, saveBoxKey } from "./keys";
+import { restoreBox } from "./restore";
+import * as scrambles from "./scrambles";
 import { getSolver } from "./solver";
+import { createSyncer, type Syncer } from "./sync";
 import type { Change, Entry, Role, SyncStatus, TreeNode } from "./types";
 
 export { CorruptCubeError, WrongKeyError } from "./box";
@@ -11,6 +14,9 @@ export type * from "./types";
 
 let log: CubeLog | null = null;
 let box: Box | null = null;
+let syncer: Syncer | null = null;
+/** Play was pressed but the sync failed (e.g. offline): retry when the connection comes back. */
+let retryOnReconnect = false;
 
 function cubeLog(): CubeLog {
   log ??= openCubeLog();
@@ -22,8 +28,15 @@ function getBox(): Box {
   return box;
 }
 
-function notYet(name: string): never {
-  throw new Error(`${name} isn't built yet: use lib/cube/fake.ts for now`);
+function getSyncer(): Syncer {
+  syncer ??= createSyncer({ log: cubeLog(), boxHash: getBox().keys.then((k) => k.boxHash) });
+  return syncer;
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("online", () => {
+    if (retryOnReconnect) flushSync().catch(() => {});
+  });
 }
 
 export function loadTree(): Promise<TreeNode> {
@@ -38,23 +51,29 @@ export function fileLetter(record: LetterRecord, folderId: number): Promise<{ no
   return getBox().fileLetter(record, folderId);
 }
 
-export async function applyChange(nodeId: number, change: Change): Promise<{ entries: Entry[] }> {
-  void nodeId;
-  void change;
-  return notYet("applyChange");
+export function applyChange(nodeId: number, change: Change): Promise<{ entries: Entry[] }> {
+  return getBox().applyChange(nodeId, change);
 }
 
+/** "Play": send pending rows to Solana. If it fails, it retries by itself when back online. */
 export async function flushSync(): Promise<{ signature: string | null }> {
-  return notYet("flushSync");
+  await getBox().ready;
+  try {
+    const result = await getSyncer().flushSync();
+    retryOnReconnect = false;
+    return result;
+  } catch (e) {
+    retryOnReconnect = true;
+    throw e;
+  }
 }
 
 export function cubeMoves(position: number): Promise<string[]> {
   return getBox().cubeMoves(position);
 }
 
-export async function decodeCube(position: number): Promise<{ role: Role; nodeId: number; bytesHex: string }> {
-  void position;
-  return notYet("decodeCube");
+export function decodeCube(position: number): Promise<{ role: Role; nodeId: number; bytesHex: string }> {
+  return getBox().decodeCube(position);
 }
 
 export function getLog(sinceSeq?: number): Promise<Entry[]> {
@@ -66,19 +85,29 @@ export function onEntries(callback: (entries: Entry[]) => void): () => void {
 }
 
 export async function syncStatus(): Promise<SyncStatus> {
-  return notYet("syncStatus");
+  await getBox().ready;
+  return getSyncer().syncStatus();
 }
 
 export async function getOrCreateBoxKey(): Promise<Uint8Array> {
   return loadOrCreateBoxKey().key;
 }
 
-export async function keyToScrambles(key: Uint8Array): Promise<[string, string]> {
-  void key;
-  return notYet("keyToScrambles");
+export function keyToScrambles(key: Uint8Array): Promise<[string, string]> {
+  return scrambles.keyToScrambles(key, getSolver());
 }
 
-export async function restore(scrambles: [string, string]): Promise<TreeNode> {
-  void scrambles;
-  return notYet("restore");
+/** Rebuild the box from Solana. Replaces this browser's box (refuses if it has unsynced work). */
+export async function restore(pair: [string, string]): Promise<TreeNode> {
+  const { key, tree } = await restoreBox({
+    scrambles: pair,
+    log: cubeLog(),
+    scratch: openCubeLog("cubicle-restore-check"),
+    solver: getSolver(),
+  });
+  saveBoxKey(key);
+  box = null;
+  syncer = null;
+  retryOnReconnect = false;
+  return tree;
 }
