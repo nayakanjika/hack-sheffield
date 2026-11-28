@@ -1,14 +1,11 @@
 "use client";
 
 import { useState } from "react";
-// TODO(Chris): swap to "@/lib/cube" once the real restore() is built. Same signature.
-import { restore } from "@/lib/cube/fake";
+import { NoBackupError, viewBoxReadOnly } from "./viewBox";
 import { WrongKeyError } from "@/lib/cube/box";
 import type { TreeNode } from "@/lib/cube/types";
 import { drawerLabel } from "@/lib/modes";
 import type { LetterRecord } from "@/lib/types";
-
-const USING_DEMO_DATA = true;
 
 function letters(node: TreeNode): LetterRecord[] {
   if (node.kind === "file") return node.record ? [node.record] : [];
@@ -45,13 +42,15 @@ export function CarerRestore() {
     }
     setBusy(true);
     try {
-      const tree = await restore([first.trim(), second.trim()]);
+      const tree = await viewBoxReadOnly([first.trim(), second.trim()]);
       setRecords(letters(tree).sort(byDeadline));
     } catch (err) {
       setError(
-        err instanceof WrongKeyError
-          ? "Those scrambles don't match a backup. Check each move and try again."
-          : "Couldn't open the letters right now. Please try again.",
+        err instanceof NoBackupError
+          ? "No backup found for those scrambles. Check each move, and that their letters have been synced."
+          : err instanceof WrongKeyError
+            ? "Those scrambles don't match a backup. Check each move and try again."
+            : "Couldn't open the letters right now. Please try again.",
       );
     } finally {
       setBusy(false);
@@ -80,11 +79,6 @@ export function CarerRestore() {
             Close letters
           </button>
         </div>
-        {USING_DEMO_DATA && (
-          <p role="note" className="mt-3 rounded border border-dashed border-current p-3">
-            Demo data: real restore from scrambles isn&apos;t connected yet.
-          </p>
-        )}
         {records.length === 0 && <p className="mt-4">No letters in this backup.</p>}
         <ul className="mt-4 space-y-4">
           {records.map((r) => (
