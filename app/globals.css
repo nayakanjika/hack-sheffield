@@ -378,6 +378,30 @@ ol {
   color: var(--colour-primary);
 }
 
+/* On narrow screens, keep "Change ready" + "Play change" pinned to the bottom of the screen
+   so it's visible wherever the change was made. The page gets extra bottom padding while
+   it shows, so it never covers the last bit of content. */
+@media (max-width: 47.99rem) {
+  .change-ready {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 10;
+    margin: 0;
+    border-radius: 0;
+    border-width: 2px 0 0;
+    justify-content: space-between;
+    padding: var(--space-s) max(var(--space-m), env(safe-area-inset-right))
+      max(var(--space-s), env(safe-area-inset-bottom)) max(var(--space-m), env(safe-area-inset-left));
+    box-shadow: 0 -0.25rem 0.75rem rgb(0 0 0 / 0.15);
+  }
+
+  main.has-change-bar {
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+  }
+}
+
 .checklist {
   list-style: none;
   padding: 0;

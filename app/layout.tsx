@@ -9,6 +9,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover", // so env(safe-area-inset-*) works for the pinned "Change ready" bar
   themeColor: "#ffffff",
 };
 

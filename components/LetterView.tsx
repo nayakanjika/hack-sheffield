@@ -99,7 +99,7 @@ export default function LetterView({ record }: { record: LetterRecord }) {
   }
 
   return (
-    <main>
+    <main className={pending > 0 ? "has-change-bar" : undefined}>
       <p>
         <Link href="/">Back to my letters</Link>
       </p>
