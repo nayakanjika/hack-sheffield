@@ -7,6 +7,7 @@ import ScanButton from "@/components/ScanButton";
 import { scanLetter } from "@/lib/api";
 import { compressImage } from "@/lib/image";
 import { savePending } from "@/lib/pending";
+import { addToQueue } from "@/lib/queue";
 import { getSettings } from "@/lib/settings";
 
 /** Shown after the user cancels on the Approve screen (/scan?cancelled=1). */
@@ -44,19 +45,19 @@ export default function ScanPage() {
   }
 
   async function handleFile(file: File) {
-    if (!navigator.onLine) {
-      // TODO: queue the photo and scan it when the connection comes back.
-      setPhase({ kind: "offline" });
-      return;
-    }
-
     try {
       setPhase({ kind: "preparing" });
       const image = await compressImage(file);
       setPreviewUrl(URL.createObjectURL(image));
+      const { language, readingLevel } = getSettings();
+
+      if (!navigator.onLine) {
+        await addToQueue(image, language, readingLevel);
+        setPhase({ kind: "offline" });
+        return;
+      }
 
       setPhase({ kind: "sending" });
-      const { language, readingLevel } = getSettings();
       const { runId, proposal } = await scanLetter(image, language, readingLevel);
 
       savePending({ runId, proposal });

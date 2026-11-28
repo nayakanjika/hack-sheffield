@@ -359,6 +359,15 @@ fieldset .checkbox {
   gap: var(--space-s);
 }
 
+.offline-banner {
+  margin: 0;
+  padding: var(--space-s) var(--space-m);
+  background: var(--colour-text);
+  color: var(--colour-bg);
+  font-weight: 700;
+  text-align: center;
+}
+
 .top-bar {
   display: flex;
   justify-content: flex-end;

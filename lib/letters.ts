@@ -65,6 +65,9 @@ export async function loadLetters(): Promise<LoadedLetter[]> {
   }));
 }
 
+/** Syncs letters not yet on Solana. Temporary stub until lib/cube lands; keep the signature. */
+export async function flushSync(): Promise<void> {}
+
 /**
  * Applies a user action (ticking a to-do, moving drawer, marking read, archiving) to a letter.
  * Real name to be confirmed with Chris (Person 3). The real version turns the change into

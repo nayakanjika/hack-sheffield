@@ -29,6 +29,33 @@ export function readPendingRaw(): string | null {
   }
 }
 
+// Letters scanned from the offline queue, waiting to be checked (localStorage, so they survive a restart).
+const READY_KEY = "cubicle.ready";
+export const READY_EVENT = "cubicle:ready";
+
+export function readReady(): Pending[] {
+  try {
+    return JSON.parse(localStorage.getItem(READY_KEY) ?? "[]") as Pending[];
+  } catch {
+    return [];
+  }
+}
+
+export function saveReady(list: Pending[]): void {
+  localStorage.setItem(READY_KEY, JSON.stringify(list));
+  window.dispatchEvent(new Event(READY_EVENT));
+}
+
+/** Removes the first ready item with this runId (after it is filed or cancelled). */
+export function removeReady(runId: string): void {
+  const list = readReady();
+  const index = list.findIndex((item) => item.runId === runId);
+  if (index >= 0) {
+    list.splice(index, 1);
+    saveReady(list);
+  }
+}
+
 export function parsePending(raw: string | null): Pending | null {
   if (!raw) return null;
   try {

@@ -9,6 +9,7 @@ import { dateInWords, timeLeftInWords } from "@/lib/format";
 import { loadLetters, type LoadedLetter } from "@/lib/letters";
 import { drawerLabels } from "@/lib/modes";
 import { prefersReducedMotion } from "@/lib/motion";
+import { READY_EVENT, readReady } from "@/lib/pending";
 
 // Letter text is untrusted: rendered as plain React text only.
 
@@ -40,6 +41,11 @@ function saveView(view: View) {
     // ignore: the choice just won't be remembered
   }
   window.dispatchEvent(new Event(VIEW_EVENT));
+}
+
+function subscribeReady(onChange: () => void) {
+  window.addEventListener(READY_EVENT, onChange);
+  return () => window.removeEventListener(READY_EVENT, onChange);
 }
 
 /** Soonest deadline first, no deadline last, then newest first. */
@@ -76,6 +82,7 @@ function Home() {
   const router = useRouter();
   const highlightId = useSearchParams().get("highlight");
   const view = useSyncExternalStore<View>(subscribeView, readView, () => "list");
+  const readyCount = useSyncExternalStore(subscribeReady, () => readReady().length, () => 0);
   const [letters, setLetters] = useState<LoadedLetter[] | null>(null);
 
   useEffect(() => {
@@ -95,6 +102,11 @@ function Home() {
       </header>
 
       <h1>My letters</h1>
+      {readyCount > 0 && (
+        <Link href="/approve" className="notice">
+          {readyCount === 1 ? "1 letter ready to review" : `${readyCount} letters ready to review`}
+        </Link>
+      )}
       <Link href="/scan" className="button-link big">
         <span aria-hidden="true">📷</span> Scan a letter
       </Link>

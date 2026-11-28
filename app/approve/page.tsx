@@ -7,7 +7,15 @@ import { approveLetter, type ApproveEdits } from "@/lib/api";
 import { dateInWords, readableLetterType } from "@/lib/format";
 import { fileLetter } from "@/lib/letters";
 import { drawerLabels } from "@/lib/modes";
-import { clearPending, parsePending, readPendingRaw, type Pending } from "@/lib/pending";
+import {
+  clearPending,
+  parsePending,
+  readPendingRaw,
+  readReady,
+  removeReady,
+  savePending,
+  type Pending,
+} from "@/lib/pending";
 import type { Drawer } from "@/lib/types";
 
 // All letter text below is rendered as plain React text, never as HTML: it is untrusted.
@@ -21,9 +29,10 @@ function subscribe(onChange: () => void) {
 
 export default function ApprovePage() {
   // undefined on the server, so nothing flashes before the browser reads sessionStorage.
+  // A fresh scan wins; otherwise take the first letter scanned from the offline queue.
   const raw = useSyncExternalStore<string | null | undefined>(
     subscribe,
-    readPendingRaw,
+    () => readPendingRaw() ?? (readReady().length ? JSON.stringify(readReady()[0]) : null),
     () => undefined,
   );
 
@@ -48,10 +57,12 @@ export default function ApprovePage() {
     );
   }
 
-  return <ApproveForm key={pending.runId} pending={pending} />;
+  return (
+    <ApproveForm key={pending.runId} pending={pending} fromReady={readPendingRaw() === null} />
+  );
 }
 
-function ApproveForm({ pending }: { pending: Pending }) {
+function ApproveForm({ pending, fromReady }: { pending: Pending; fromReady: boolean }) {
   const router = useRouter();
   const { runId, proposal } = pending;
 
@@ -65,6 +76,11 @@ function ApproveForm({ pending }: { pending: Pending }) {
   const deadlineWords = dateInWords(chosenDeadline);
   const warnings = proposal.flags.filter((f) => f.severity === "warning").length;
 
+  function finish() {
+    clearPending();
+    if (fromReady) removeReady(runId);
+  }
+
   async function handleFile() {
     setBusy(true);
     setFailed(false);
@@ -72,6 +88,7 @@ function ApproveForm({ pending }: { pending: Pending }) {
       const edits: ApproveEdits = {};
       if (drawer !== proposal.drawer) edits.drawer = drawer;
       if (chosenDeadline !== proposal.deadline) edits.deadline = chosenDeadline;
+      savePending(pending); // the fake approveLetter reads it from sessionStorage
 
       const result = await approveLetter(
         runId,
@@ -81,7 +98,7 @@ function ApproveForm({ pending }: { pending: Pending }) {
       if (!("record" in result)) throw new Error("Letter was not approved");
 
       await fileLetter(result.record);
-      clearPending();
+      finish();
       router.push(`/letters/${result.record.id}`);
     } catch (error) {
       console.error(error);
@@ -99,7 +116,7 @@ function ApproveForm({ pending }: { pending: Pending }) {
       // Nothing was saved either way, so carry on back to Scan.
       console.error(error);
     }
-    clearPending();
+    finish();
     router.push("/scan?cancelled=1");
   }
 
