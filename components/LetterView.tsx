@@ -4,13 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import PlayAloud from "@/components/PlayAloud";
 import { dateInWords, readableLetterType, timeLeftInWords } from "@/lib/format";
-import {
-  applyChange,
-  flushSync,
-  folderForDrawer,
-  type Change,
-  type LoadedLetter,
-} from "@/lib/letters";
+import ChangesBar from "@/components/ChangesBar";
+import { applyChange, folderForDrawer, type Change, type LoadedLetter } from "@/lib/letters";
 import { drawerLabel, drawers } from "@/lib/modes";
 import type { DrawerKey, Flag, FormItem, LetterRecord } from "@/lib/types";
 
@@ -70,20 +65,21 @@ function FlagBlock({ flag, lang }: { flag: Flag; lang: string }) {
   );
 }
 
-export default function LetterView({ letter }: { letter: LoadedLetter }) {
+/** `panel`: shown in the desktop side panel (no page landmark, back link or own changes bar). */
+export default function LetterView({ letter, panel = false }: { letter: LoadedLetter; panel?: boolean }) {
   const { record, node } = letter;
   const [done, setDone] = useState<boolean[]>(
     () => node.status?.todosDone ?? record.todos.map(() => false),
   );
-  const [pending, setPending] = useState(0);
   const [moveTo, setMoveTo] = useState<DrawerKey>(record.drawer);
 
   const deadlineWords = dateInWords(record.deadline);
   const timeLeft = timeLeftInWords(record.deadline);
+  const Root = panel ? "div" : "main";
+  const Title = panel ? "h2" : "h1";
 
   async function change(c: Change) {
     await applyChange(node.id, c);
-    setPending((n) => n + 1);
   }
 
   function toggleTodo(index: number, value: boolean) {
@@ -91,19 +87,15 @@ export default function LetterView({ letter }: { letter: LoadedLetter }) {
     void change({ type: "todo", index, done: value });
   }
 
-  async function playChange() {
-    // "Play": hands the pending cube twists on (flushSync). TODO: animate them on Person 4's CubeWall.
-    await flushSync();
-    setPending(0);
-  }
-
   return (
-    <main className={pending > 0 ? "has-change-bar" : undefined}>
-      <p>
-        <Link href="/">Back to my letters</Link>
-      </p>
+    <Root className={panel ? "letter-panel" : undefined}>
+      {!panel && (
+        <p>
+          <Link href="/">Back to my letters</Link>
+        </p>
+      )}
 
-      <h1>{record.sender}</h1>
+      <Title>{record.sender}</Title>
       <ul className="meta">
         <li>{drawerLabel(record.drawer)}</li>
         <li>{readableLetterType(record.letterType)}</li>
@@ -118,16 +110,7 @@ export default function LetterView({ letter }: { letter: LoadedLetter }) {
         </li>
       </ul>
 
-      {pending > 0 && (
-        <div className="change-ready">
-          <p className="badge">
-            <span aria-hidden="true">⟳</span> Change ready
-          </p>
-          <button type="button" onClick={playChange}>
-            Play change
-          </button>
-        </div>
-      )}
+      {!panel && <ChangesBar />}
 
       <section aria-labelledby="says-heading">
         <h2 id="says-heading">What it says</h2>
@@ -237,6 +220,6 @@ export default function LetterView({ letter }: { letter: LoadedLetter }) {
           </button>
         </div>
       </section>
-    </main>
+    </Root>
   );
 }

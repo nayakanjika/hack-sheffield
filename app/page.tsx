@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
+import ChangesBar from "@/components/ChangesBar";
+import LetterView from "@/components/LetterView";
 import VoiceSearch from "@/components/VoiceSearch";
 import WallSlot from "@/components/WallSlot";
 import { dateInWords, timeLeftInWords } from "@/lib/format";
@@ -41,6 +43,14 @@ function saveView(view: View) {
     // ignore: the choice just won't be remembered
   }
   window.dispatchEvent(new Event(VIEW_EVENT));
+}
+
+const WIDE = "(min-width: 64rem)";
+
+function subscribeWide(onChange: () => void) {
+  const media = matchMedia(WIDE);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
 }
 
 function subscribeReady(onChange: () => void) {
@@ -83,7 +93,10 @@ function Home() {
   const highlightId = useSearchParams().get("highlight");
   const view = useSyncExternalStore<View>(subscribeView, readView, () => "list");
   const readyCount = useSyncExternalStore(subscribeReady, () => readReady().length, () => 0);
+  const wide = useSyncExternalStore(subscribeWide, () => matchMedia(WIDE).matches, () => false);
   const [letters, setLetters] = useState<LoadedLetter[] | null>(null);
+  const [query, setQuery] = useState("");
+  const [picked, setPicked] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -95,24 +108,52 @@ function Home() {
     };
   }, []);
 
+  // Desktop (64rem+): tree | CubeWall | letter panel. Phones: the single column below.
+  const shownView = wide ? "wall" : view;
+  const shown =
+    letters?.filter((l) =>
+      [l.record.sender, l.record.letterType, l.record.summary]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+    ) ?? [];
+  const selected = letters?.find((l) => l.record.id === (picked ?? highlightId));
+
   return (
-    <main>
-      <header className="top-bar">
-        <Link href="/settings">Settings</Link>
+    <div className="shell">
+      <header className="shell-top">
+        <p className="top-bar">
+          <Link href="/settings">Settings</Link>
+        </p>
+        <h1>My letters</h1>
+        {readyCount > 0 && (
+          <Link href="/approve" className="notice">
+            {readyCount === 1 ? "1 letter ready to review" : `${readyCount} letters ready to review`}
+          </Link>
+        )}
+        <Link href="/scan" className="button-link big">
+          <span aria-hidden="true">📷</span> Scan a letter
+        </Link>
+        <div className="field">
+          <label htmlFor="letter-search">Search your letters</label>
+          <input
+            id="letter-search"
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </div>
+        <VoiceSearch view={shownView} />
       </header>
 
-      <h1>My letters</h1>
-      {readyCount > 0 && (
-        <Link href="/approve" className="notice">
-          {readyCount === 1 ? "1 letter ready to review" : `${readyCount} letters ready to review`}
-        </Link>
-      )}
-      <Link href="/scan" className="button-link big">
-        <span aria-hidden="true">📷</span> Scan a letter
-      </Link>
+      {wide && <ChangesBar />}
 
-      <VoiceSearch view={view} />
+      <nav className="shell-tree" aria-label="Folders">
+        <h2>Folders</h2>
+        <p className="muted">The folder tree goes here.</p>
+      </nav>
 
+      <main className="shell-centre" aria-label={shownView === "wall" ? "Cube wall" : "Letters"}>
       {letters === null ? (
         <p aria-live="polite">Loading your letters…</p>
       ) : letters.length === 0 ? (
@@ -121,24 +162,26 @@ function Home() {
         </p>
       ) : (
         <>
-          <div role="group" aria-label="How to show your letters" className="toggle">
-            {(["list", "wall"] as const).map((v) => (
-              <button
-                key={v}
-                type="button"
-                className={view === v ? "toggle-on" : "secondary"}
-                aria-pressed={view === v}
-                onClick={() => saveView(v)}
-              >
-                {view === v && <span aria-hidden="true">✓</span>}
-                {v === "list" ? "List" : "Cube wall"}
-              </button>
-            ))}
-          </div>
+          {!wide && (
+            <div role="group" aria-label="How to show your letters" className="toggle">
+              {(["list", "wall"] as const).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  className={view === v ? "toggle-on" : "secondary"}
+                  aria-pressed={view === v}
+                  onClick={() => saveView(v)}
+                >
+                  {view === v && <span aria-hidden="true">✓</span>}
+                  {v === "list" ? "List" : "Cube wall"}
+                </button>
+              ))}
+            </div>
+          )}
 
-          {view === "list" ? (
+          {shownView === "list" ? (
             <ul className="letter-list">
-              {letters.map((letter) => {
+              {shown.map((letter) => {
                 const { record } = letter;
                 const deadline = dateInWords(record.deadline);
                 const warnings = warningCount(letter);
@@ -165,14 +208,23 @@ function Home() {
             </ul>
           ) : (
             <WallSlot
-              letters={letters}
-              onOpen={(id) => router.push(`/letter?id=${id}`)}
+              letters={shown}
+              onOpen={(id) => (wide ? setPicked(id) : router.push(`/letter?id=${id}`))}
               highlightId={highlightId}
               reduceMotion={prefersReducedMotion()}
             />
           )}
         </>
       )}
-    </main>
+      </main>
+
+      <aside className="shell-letter" aria-label="Selected letter">
+        {selected ? (
+          <LetterView key={selected.record.id} letter={selected} panel />
+        ) : (
+          <p className="muted">Choose a letter on the wall to read it here.</p>
+        )}
+      </aside>
+    </div>
   );
 }
