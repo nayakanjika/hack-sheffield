@@ -8,7 +8,7 @@ import { drawerLabel } from "@/lib/modes";
 import type { DrawerKey, LetterRecord } from "@/lib/types";
 
 export type { Change, TreeNode } from "@/lib/cube/types";
-export const { loadTree, fileLetter, applyChange, flushSync, onEntries, syncStatus } = cube;
+export const { loadTree, fileLetter, createFolder, applyChange, flushSync, onEntries, syncStatus } = cube;
 
 /** A filed letter: its decrypted record plus its node in the tree (node.id is what applyChange takes). */
 export interface LoadedLetter {

@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import ChangesBar from "@/components/ChangesBar";
+import FolderTree from "@/components/FolderTree";
 import LetterView from "@/components/LetterView";
 import VoiceSearch from "@/components/VoiceSearch";
 import WallSlot from "@/components/WallSlot";
 import { dateInWords, timeLeftInWords } from "@/lib/format";
-import { loadLetters, type LoadedLetter } from "@/lib/letters";
+import { loadLetters, onEntries, type LoadedLetter } from "@/lib/letters";
 import { drawerLabel } from "@/lib/modes";
 import { prefersReducedMotion } from "@/lib/motion";
 import { READY_EVENT, readReady } from "@/lib/pending";
@@ -100,11 +101,15 @@ function Home() {
 
   useEffect(() => {
     let active = true;
-    loadLetters().then((all) => {
-      if (active) setLetters([...all].sort(byDeadline));
-    });
+    const refresh = () =>
+      void loadLetters().then((all) => {
+        if (active) setLetters([...all].sort(byDeadline));
+      });
+    refresh();
+    const stop = onEntries(refresh);
     return () => {
       active = false;
+      stop();
     };
   }, []);
 
@@ -149,8 +154,7 @@ function Home() {
       {wide && <ChangesBar />}
 
       <nav className="shell-tree" aria-label="Folders">
-        <h2>Folders</h2>
-        <p className="muted">The folder tree goes here.</p>
+        <FolderTree onPick={setPicked} />
       </nav>
 
       <main className="shell-centre" aria-label={shownView === "wall" ? "Cube wall" : "Letters"}>
@@ -210,7 +214,7 @@ function Home() {
             <WallSlot
               letters={shown}
               onOpen={(id) => (wide ? setPicked(id) : router.push(`/letter?id=${id}`))}
-              highlightId={highlightId}
+              highlightId={picked ?? highlightId}
               reduceMotion={prefersReducedMotion()}
             />
           )}
