@@ -1,0 +1,40 @@
+git push anjika/screens branch
+
+---
+
+" Can’t automatically merge. Don’t worry, you can still create the pull request."
+
+---
+
+git pull
+
+---
+
+yes delete it
+
+---
+
+<pasted_content id="2ab7">
+What can Person 1 do? Skip anything she's already done. All of these avoid your files (components/wall and app/warehouse), so there won't be merge conflicts:
+
+Backend side panels (highest value, since they pair with your Backend view):
+A live CubeLog feed showing each entry's number, position, moves and sync status.
+A Solana panel with sync status, a "Sync now" button and a link to the devnet transaction.
+A cube inspector for the selected letter.
+She can use getLog, onEntries, syncStatus and flushSync from components/wall/data. Your warehouse already reports clicks through onOpen(nodeId).
+Off the Grid check: make the app work with Wi-Fi turned off, by caching the site for offline use (a "service worker"). Then test the full flow in airplane mode. This hits the theme track directly.
+Accessibility pass for SWICS Most Inclusive:
+Test everything with VoiceOver (Cmd + F5) and with the keyboard only.
+Check colour contrast and text size.
+Write down what she fixed, for the Devpost.
+Demo props: print 2 or 3 realistic but fake letters (council tax, GP appointment, parking fine) to photograph live on stage.
+Backup key screen: once Chris has keyToScrambles ready.
+</pasted_content id="2ab7">
+
+---
+
+add the Sync now button
+
+---
+
+yes
