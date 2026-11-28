@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import Processing from "@/components/Processing";
 import ScanButton from "@/components/ScanButton";
 import { scanLetter } from "@/lib/api";
 import { compressImage } from "@/lib/image";
@@ -17,6 +19,7 @@ type Phase =
   | { kind: "error" };
 
 export default function ScanPage() {
+  const router = useRouter();
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
@@ -52,7 +55,7 @@ export default function ScanPage() {
 
       sessionStorage.setItem(PENDING_KEY, JSON.stringify({ runId, proposal }));
       setPhase({ kind: "done", sender: proposal.sender });
-      // TODO: router.push("/approve") once the Approve screen exists.
+      router.push("/approve");
     } catch (error) {
       console.error(error);
       setPhase({ kind: "error" });
@@ -61,24 +64,24 @@ export default function ScanPage() {
 
   let status = "";
   if (phase.kind === "preparing") status = "Getting your photo ready…";
-  else if (phase.kind === "sending") status = "Sending your letter…";
   else if (phase.kind === "done") status = `Done. We've read your letter from ${phase.sender}.`;
   else if (phase.kind === "offline") status = "No signal. We'll read this when you're back online.";
 
   const finished = phase.kind === "done" || phase.kind === "offline";
+  const showButton = phase.kind === "idle" || phase.kind === "preparing";
 
   return (
     <main aria-busy={busy}>
       <h1>Scan a letter</h1>
       <p>Take a clear photo of the whole letter, in good light.</p>
 
-      {!finished && phase.kind !== "error" && (
-        <ScanButton busy={busy} onFile={handleFile} />
-      )}
+      {showButton && <ScanButton busy={busy} onFile={handleFile} />}
 
       <p className={phase.kind === "done" ? "status success" : "status"} aria-live="polite">
         {status}
       </p>
+
+      {phase.kind === "sending" && <Processing />}
 
       {phase.kind === "error" && (
         <>
@@ -89,13 +92,13 @@ export default function ScanPage() {
         </>
       )}
 
-      {finished && (
+      {phase.kind === "offline" && (
         <button type="button" className="secondary" onClick={reset}>
           Take another photo
         </button>
       )}
 
-      {previewUrl && (
+      {previewUrl && !finished && (
         // eslint-disable-next-line @next/next/no-img-element -- local blob preview
         <img className="preview" src={previewUrl} alt="Your photo of the letter" />
       )}
