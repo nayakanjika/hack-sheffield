@@ -1,11 +1,32 @@
-// STUB (Person 2): fixed text. Will call ElevenLabs speech-to-text.
+// Person 2: ElevenLabs speech-to-text for the hold-to-talk voice search.
 import { NextResponse } from "next/server";
+import { elevenlabs, isoLanguage, STT_MODEL } from "@/lib/server/elevenlabs";
 import type { ApiError, TranscribeResponse } from "@/lib/types";
+
+const MAX_BYTES = 10 * 1024 * 1024; // ~ several minutes of compressed speech
 
 export async function POST(req: Request) {
   const form = await req.formData().catch(() => null);
-  if (!(form?.get("audio") instanceof Blob)) {
+  const audio = form?.get("audio");
+  if (!(audio instanceof Blob) || audio.size === 0) {
     return NextResponse.json<ApiError>({ error: "Missing 'audio' file" }, { status: 400 });
   }
-  return NextResponse.json<TranscribeResponse>({ text: "When do I need to pay my council tax?" });
+  if (audio.size > MAX_BYTES) {
+    return NextResponse.json<ApiError>({ error: "Recording too long" }, { status: 413 });
+  }
+  const language = isoLanguage(form?.get("language") as string | null);
+
+  try {
+    const result = await elevenlabs.speechToText.convert({
+      file: audio,
+      modelId: STT_MODEL,
+      noVerbatim: true, // drop "um", false starts and background sounds
+      ...(language ? { languageCode: language } : {}),
+    });
+    const text = "text" in result && typeof result.text === "string" ? result.text.trim() : "";
+    return NextResponse.json<TranscribeResponse>({ text });
+  } catch (err) {
+    console.error("[transcribe] ElevenLabs error:", err);
+    return NextResponse.json<ApiError>({ error: "Couldn't understand the recording right now." }, { status: 502 });
+  }
 }
