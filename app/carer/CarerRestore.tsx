@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-// openBackup reads the box from Solana into memory only: nothing is saved on the carer's browser,
-// and their own box (if they have one) is untouched.
-import { BadScramblesError, openBackup, WrongKeyError } from "@/lib/cube";
+import { NoBackupError, viewBoxReadOnly } from "./viewBox";
+import { WrongKeyError } from "@/lib/cube/box";
 import type { TreeNode } from "@/lib/cube/types";
 import { drawerLabel } from "@/lib/modes";
 import type { LetterRecord } from "@/lib/types";
@@ -43,13 +42,15 @@ export function CarerRestore() {
     }
     setBusy(true);
     try {
-      const tree = await openBackup([first.trim(), second.trim()]);
+      const tree = await viewBoxReadOnly([first.trim(), second.trim()]);
       setRecords(letters(tree).sort(byDeadline));
     } catch (err) {
       setError(
-        err instanceof WrongKeyError || err instanceof BadScramblesError
-          ? "Those scrambles don't match a backup. Check each move and try again."
-          : "Couldn't open the letters right now. Please try again.",
+        err instanceof NoBackupError
+          ? "No backup found for those scrambles. Check each move, and that their letters have been synced."
+          : err instanceof WrongKeyError
+            ? "Those scrambles don't match a backup. Check each move and try again."
+            : "Couldn't open the letters right now. Please try again.",
       );
     } finally {
       setBusy(false);
