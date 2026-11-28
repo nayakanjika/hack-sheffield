@@ -45,4 +45,4 @@ CUBICLE hands your documents back to you. It replaces paper clutter, lost letter
 
 ## Team
 
-_Add names here_
+Freya, Anjika, Chris, Rumen
