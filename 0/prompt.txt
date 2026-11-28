@@ -1,0 +1,38 @@
+push it
+
+---
+
+<pasted_content id="2ab7">
+Add a category sidebar on the right-hand side of the home page that filters the card grid.
+
+## Sidebar
+- A vertical panel down the right of the page, next to the card grid. The top bar and the Scan / Hold to Talk row stay full width above it.
+- First entry: "All". Below it, one entry per category, each with an icon, a label and a count of its items:
+  - Money (Green)
+  - Housing (Blue)
+  - Health (Red)
+  - Work (Orange)
+  - Education (Yellow)
+  - Admin & Legal (White, with a dark border)
+- Each category keeps its Rubik's cube colour. Show it as a colour square ("sticker") beside the label, and fill the active entry with that colour, keeping WCAG AA contrast.
+- Keep the category list in one config module (id, label, colour, icon), so adding a category later is one line. Update the mock data so every item uses one of these category ids, and seed enough items that each category has at least 2.
+
+## Selecting a category
+- Clicking a category filters the grid to only that category's items, and clicking "All" resets it.
+- Show a heading above the grid with the category name, its colour and the item count, e.g. "Money · 4 items".
+- Sort the filtered items by nearest deadline first.
+- Show a friendly empty state if a category has no items.
+- Reflect the selection in the URL (e.g. ?category=money) so it survives a refresh and the back button works.
+- The detail modal still opens when a card is clicked.
+
+## Responsive
+- Desktop: the sidebar is fixed on the right (about 240px) and the grid drops to 3 columns to make room.
+- Tablet/mobile: the sidebar becomes a horizontal, scrollable row of category chips above the grid.
+
+## Accessibility
+- Make the sidebar a <nav aria-label="Categories"> and mark the active item with aria-current.
+- It must be fully keyboard navigable (arrow keys move between categories).
+- Respect the existing accessibility settings: text size, high contrast, reduce motion, and colour-blind mode (in that mode, each category's icon/pattern appears next to its colour).
+
+Put this in new components (CategorySidebar, CategoryHeader) and update CardGrid to accept a filter. Run it and make sure it builds with no errors.
+</pasted_content id="2ab7">

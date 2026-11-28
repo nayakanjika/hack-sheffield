@@ -1,0 +1,87 @@
+{
+  "cli_version": "0.13.5",
+  "checkpoint_id": "01M8J21SRCD659BF3EQW27Z092",
+  "session_id": "e28418fd-fcf3-4ae9-a33f-cebbc7f4d577",
+  "strategy": "manual-commit",
+  "created_at": "2026-11-28T21:47:50.0081956Z",
+  "branch": "anjika/cube-home",
+  "checkpoints_count": 2,
+  "files_touched": [
+    "app/home/page.tsx",
+    "components/home/CardGrid.tsx",
+    "components/home/CategoryHeader.tsx",
+    "components/home/CategorySidebar.tsx",
+    "lib/categories.ts"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-opus-5-5",
+  "turn_id": "dfdff9dea3d2",
+  "checkpoint_transcript_start": 1280,
+  "transcript_lines_at_start": 1280,
+  "compact_transcript_start": 170,
+  "token_usage": {
+    "input_tokens": 48,
+    "cache_creation_tokens": 45250,
+    "cache_read_tokens": 5765944,
+    "output_tokens": 33597,
+    "api_call_count": 22
+  },
+  "session_token_usage": {
+    "input_tokens": 362,
+    "cache_creation_tokens": 294296,
+    "cache_read_tokens": 21643957,
+    "output_tokens": 131986,
+    "api_call_count": 159
+  },
+  "redaction": {
+    "replacements": 71,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 6,
+      "credentialed_uri": 0,
+      "entropy": 50,
+      "key_context": 21,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "skill_events_version": 1,
+  "skill_events": [
+    {
+      "id": "claude-skill-toolu_014k45WANz537m27DrbgWihe",
+      "event_type": "tool_invocation",
+      "skill": {
+        "name": "run"
+      },
+      "source": {
+        "agent": "claude-code",
+        "signal": "skill_tool_use",
+        "confidence": "explicit"
+      },
+      "turn_id": "b7039ec6853e",
+      "transcript_anchor": {
+        "unit": "line",
+        "start": 316,
+        "end": 317,
+        "entry_ids": [
+          "8257c718-344a-49ec-a5c0-52b97225bff6"
+        ],
+        "tool_use_id": "toolu_014k45WANz537m27DrbgWihe"
+      },
+      "native": {
+        "tool_name": "Skill",
+        "tool_use_id": "toolu_014k45WANz537m27DrbgWihe"
+      },
+      "collapse": {
+        "target": "tool_pair",
+        "label": "Skill: run",
+        "default_collapsed": true
+      }
+    }
+  ],
+  "session_metrics": {
+    "turn_count": 19
+  }
+}
