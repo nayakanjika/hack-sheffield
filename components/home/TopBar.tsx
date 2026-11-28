@@ -6,13 +6,19 @@ import { useEffect, useId, useRef, useState } from "react";
 import AccessibilityPanel from "./AccessibilityPanel";
 import { AccessibilityIcon } from "./icons";
 import { styles } from "./styles";
+import { logOut } from "./useSession";
 
-const NAV = [
-  { href: "/profile", label: "User" },
-  { href: "/backend", label: "Backend" },
-] as const;
+/** Nav per role: a carer gets "Carer" | "Out" (no Backend). */
+const NAV = {
+  user: [
+    { href: "/profile", label: "User" },
+    { href: "/backend", label: "Backend" },
+  ],
+  carer: [{ href: "/carer-view", label: "Carer" }],
+} as const;
 
-export default function TopBar() {
+/** "guest" (login page): just the accessibility button, no nav. */
+export default function TopBar({ mode = "user" }: { mode?: "user" | "carer" | "guest" }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -57,9 +63,10 @@ export default function TopBar() {
         {open && <AccessibilityPanel id={panelId} headingId={headingId} />}
       </div>
 
+      {mode !== "guest" && (
       <nav aria-label="Account">
         <div className={styles.nav}>
-          {NAV.map(({ href, label }) => (
+          {NAV[mode].map(({ href, label }) => (
             <Link
               key={href}
               href={href}
@@ -69,12 +76,12 @@ export default function TopBar() {
               {label}
             </Link>
           ))}
-          {/* A plain <a>, not <Link>: Auth0's /auth/logout route must be a full page load. */}
-          <a href="/auth/logout" className={styles.navLink} aria-label="Log out">
+          <button type="button" className={styles.navLink} aria-label="Log out" onClick={() => void logOut()}>
             Out
-          </a>
+          </button>
         </div>
       </nav>
+      )}
     </header>
   );
 }

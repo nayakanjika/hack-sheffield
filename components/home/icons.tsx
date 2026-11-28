@@ -56,3 +56,22 @@ export function WarningIcon({ className }: { className?: string }) {
     </svg>
   );
 }
+
+/** Open eye: "Visible to carer". */
+export function EyeIcon({ className }: { className?: string }) {
+  return (
+    <svg {...common} className={className}>
+      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
+
+/** Shield: carer view banner. */
+export function ShieldIcon({ className }: { className?: string }) {
+  return (
+    <svg {...common} className={className}>
+      <path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z" />
+    </svg>
+  );
+}

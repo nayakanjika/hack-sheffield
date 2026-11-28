@@ -1029,3 +1029,297 @@ html[data-high-contrast="true"] .ch-catActive {
 html[data-high-contrast="true"] .ch-modal::backdrop {
   background: var(--hc-scrim);
 }
+
+/* ---------- Carer: login, sharing controls, linked carers, carer view ---------- */
+
+.ch-subheading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  font-size: var(--font-size-h2);
+}
+
+.ch-small {
+  font-size: var(--font-size-small);
+}
+
+.ch-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.ch-field label {
+  font-weight: 600;
+}
+
+.ch-field input {
+  border: var(--gap-width) solid var(--ink);
+  border-radius: 0.5rem;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* Neutral buttons: colour stays for categories and urgency. */
+.ch-primaryButton,
+.ch-primaryButton:hover:not(:disabled),
+.ch-secondaryButton,
+.ch-secondaryButton:hover:not(:disabled) {
+  border: var(--gap-width) solid var(--ink);
+  border-radius: 0.5rem;
+  font-weight: 700;
+}
+
+.ch-primaryButton {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.ch-primaryButton:hover:not(:disabled) {
+  background: var(--ink-hover);
+  color: var(--on-ink);
+}
+
+.ch-secondaryButton {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.ch-secondaryButton:hover:not(:disabled) {
+  background: var(--hover-grey);
+  color: var(--ink);
+}
+
+/* The "Out" control is a button: undo the global button look inside the dark pill. */
+button.ch-navLink,
+button.ch-navLink:hover:not(:disabled) {
+  border: 0;
+  background: transparent;
+  color: var(--on-ink);
+  font-weight: 600;
+}
+
+button.ch-navLink:hover:not(:disabled) {
+  background: var(--ink-hover);
+}
+
+/* Login */
+.ch-loginWrap {
+  width: 100%;
+  max-width: 32rem;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-m);
+}
+
+.ch-roleToggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-xs);
+}
+
+.ch-roleToggle legend {
+  grid-column: 1 / -1;
+  font-weight: 700;
+  font-size: var(--font-size-body);
+  margin-bottom: var(--space-xs);
+}
+
+.ch-loginPanel {
+  padding: var(--space-l);
+  border: var(--gap-width) solid var(--ink);
+  border-radius: var(--sticker-radius);
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-m);
+}
+
+.ch-loginTitle {
+  font-size: var(--font-size-h2);
+}
+
+.ch-loginForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-m);
+}
+
+.ch-codeInput {
+  max-width: 12rem;
+  font-size: 1.5rem;
+  letter-spacing: 0.2em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sharing controls in the user's modal */
+.ch-carerControls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-s);
+  padding-top: var(--space-m);
+  border-top: 1px solid var(--hover-grey);
+}
+
+.ch-switchLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-s);
+  font-weight: 600;
+}
+
+/* "Visible to carer" eye on shared cards */
+.ch-sharedMark {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+  padding: 0.125rem 0.375rem;
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  color: var(--ink);
+}
+
+/* Done items: neutral badge, quieter card. */
+.ch-doneBadge {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.ch-cardDone .ch-cardTitle {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+/* Linked carers */
+.ch-carerList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-s);
+}
+
+.ch-carerRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-s);
+  padding: var(--space-s) var(--space-m);
+  border: var(--gap-width) solid var(--ink);
+  border-radius: 0.5rem;
+}
+
+.ch-carerName {
+  font-weight: 700;
+}
+
+.ch-confirmRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.ch-inviteBox {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-s);
+  padding-top: var(--space-m);
+  border-top: 1px solid var(--hover-grey);
+}
+
+.ch-inviteCode {
+  padding: 0 var(--space-s);
+  border: var(--gap-width) solid var(--ink);
+  border-radius: 0.5rem;
+  background: var(--page-grey);
+  font-size: 1.5rem;
+  letter-spacing: 0.15em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Carer view */
+.ch-carerBanner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-m);
+  padding: var(--space-m) var(--space-l);
+  border: var(--gap-width) solid var(--ink);
+  border-radius: var(--sticker-radius);
+  background: var(--ui-accent);
+  color: var(--on-ink);
+}
+
+.ch-bannerIcon {
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+}
+
+.ch-bannerTitle {
+  font-size: var(--font-size-h1);
+}
+
+.ch-carerSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-m);
+}
+
+.ch-upcomingList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.ch-upcomingRow,
+.ch-upcomingRow:hover:not(:disabled) {
+  width: 100%;
+  justify-content: flex-start;
+  gap: var(--space-s);
+  padding: var(--space-s) var(--space-m);
+  border: var(--gap-width) solid var(--ink);
+  border-radius: 0.5rem;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
+  text-align: left;
+}
+
+.ch-upcomingRow:hover:not(:disabled) {
+  background: var(--hover-grey);
+}
+
+.ch-upcomingSummary {
+  flex: 1;
+}
+
+.ch-statusLine {
+  font-weight: 600;
+}
+
+html[data-high-contrast="true"] .ch-loginPanel,
+html[data-high-contrast="true"] .ch-carerRow,
+html[data-high-contrast="true"] .ch-upcomingRow,
+html[data-high-contrast="true"] .ch-secondaryButton,
+html[data-high-contrast="true"] .ch-field input,
+html[data-high-contrast="true"] .ch-inviteCode,
+html[data-high-contrast="true"] .ch-sharedMark,
+html[data-high-contrast="true"] .ch-doneBadge,
+html[data-high-contrast="true"] .ch-carerBanner {
+  background: var(--hc-bg);
+  color: var(--hc-fg);
+  border-color: var(--hc-fg);
+}
+
+html[data-high-contrast="true"] .ch-primaryButton {
+  background: var(--hc-fg);
+  color: var(--hc-bg);
+  border-color: var(--hc-fg);
+}

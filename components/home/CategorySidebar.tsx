@@ -9,6 +9,8 @@ import { styles } from "./styles";
 interface Props {
   filter: CategoryFilter;
   counts: Partial<Record<CategoryFilter, number>>;
+  /** Page the links point at: "/home" for the user, "/carer-view" for a carer. */
+  basePath?: string;
 }
 
 interface Entry {
@@ -25,8 +27,8 @@ const ENTRIES: Entry[] = [
   ...CATEGORY_LIST.map((c) => ({ id: c.id, label: c.label, fill: styles[c.colour], icon: c.icon })),
 ];
 
-function hrefFor(id: CategoryFilter) {
-  return id === "all" ? "/home" : `/home?category=${id}`;
+function hrefFor(basePath: string, id: CategoryFilter) {
+  return id === "all" ? basePath : `${basePath}?category=${id}`;
 }
 
 /** "All" sticker: a tiny 2x2 face of category colours. */
@@ -46,7 +48,7 @@ function AllSticker() {
  * Keyboard: Tab reaches the active entry; arrow keys (and Home / End) move between entries;
  * Enter selects. The choice lives in the URL (?category=…), so refresh and Back both work.
  */
-export default function CategorySidebar({ filter, counts }: Props) {
+export default function CategorySidebar({ filter, counts, basePath = "/home" }: Props) {
   const linkRefs = useRef<(HTMLAnchorElement | null)[]>([]);
 
   function onKeyDown(event: KeyboardEvent<HTMLAnchorElement>, index: number) {
@@ -82,7 +84,7 @@ export default function CategorySidebar({ filter, counts }: Props) {
                 ref={(el) => {
                   linkRefs.current[index] = el;
                 }}
-                href={hrefFor(entry.id)}
+                href={hrefFor(basePath, entry.id)}
                 scroll={false}
                 aria-current={active ? "page" : undefined}
                 tabIndex={active ? 0 : -1}
