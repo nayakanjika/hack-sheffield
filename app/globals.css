@@ -3,19 +3,26 @@
 @import "tailwindcss/utilities.css" layer(utilities);
 
 :root {
-  /* Colours (all text pairs meet at least 4.5:1 contrast) */
-  --colour-bg: #ffffff;
-  --colour-surface: #f3f4f6;
-  --colour-text: #1a1a1a; /* 17.4:1 on white */
-  --colour-text-muted: #4b5563; /* 7.6:1 on white */
-  --colour-primary: #1d4ed8; /* 6.7:1 on white */
-  --colour-primary-hover: #1e3a8a;
+  /* Colours, matched to the warehouse (components/wall). All text pairs meet at least 4.5:1. */
+  --colour-bg: #f6f5f1; /* warm off-white, the warehouse floor colour */
+  --colour-panel: #ffffff; /* cards and panels sit on the off-white */
+  --colour-surface: #f1efe8;
+  --colour-text: #1f1e1c; /* 16:1 on bg */
+  --colour-text-muted: #5f5e5a; /* 6.1:1 on bg */
+  --colour-primary: #1f1e1c; /* near-black buttons, as in the warehouse */
+  --colour-primary-hover: #444441;
   --colour-on-primary: #ffffff;
-  --colour-border: #6b7280;
-  --colour-focus: #b45309; /* 4.9:1 on white */
-  --colour-error-bg: #fef2f2;
-  --colour-error-text: #991b1b; /* 7.9:1 on error bg */
-  --colour-success-text: #166534; /* 7.1:1 on white */
+  --colour-link: #185fa5; /* 5.9:1 on bg */
+  --colour-link-hover: #0f3f6e;
+  --colour-line: #d3d1c7; /* hairlines on cards (decorative) */
+  --colour-border: #888780; /* inputs and outline buttons: 3.3:1, enough for controls */
+  --colour-focus: #ba7517; /* amber focus ring, 3.3:1 on bg */
+  --colour-highlight-bg: #fbf1dc; /* the warehouse's amber bar */
+  --colour-highlight-line: #ebd9b4;
+  --colour-highlight-text: #633806; /* 9.6:1 on highlight bg */
+  --colour-error-bg: #fcede8;
+  --colour-error-text: #8f2d12; /* 7.6:1 on error bg */
+  --colour-success-text: #0f6b4f; /* 6.2:1 on bg */
 
   /* Sizes (rem throughout so 200% text size still works) */
   --font-size-body: 1.125rem;
@@ -28,7 +35,9 @@
   --space-m: 1rem;
   --space-l: 1.5rem;
   --space-xl: 2.5rem;
-  --radius: 0.5rem;
+  --radius: 0.5rem; /* buttons and inputs */
+  --radius-panel: 0.625rem; /* cards and panels */
+  --radius-pill: 999px;
   --tap-target: 2.75rem; /* 44px at default text size */
   --content-width: 40rem;
   --focus-width: 3px;
@@ -37,6 +46,47 @@
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
     sans-serif;
   --colour-on-focus: #ffffff;
+}
+
+/* Home screen colours, each defined once. Colour always means a category or urgency, never decoration.
+   Text on each (WCAG AA, 4.5:1 or better) is noted beside it. */
+:root {
+  /* Urgency: reserved. Red is ONLY for emergencies (urgent or overdue) and errors. */
+  --urgent-red: #d62828; /* white text 5.0:1 */
+  --warning-orange: #ff8c00; /* only "deadline soon" (within 3 days); dark text 7.5:1 */
+
+  /* Category colours: Megaminx palette, with red and pink left out. */
+  --mx-green: #009e60; /* dark text 5.0:1 (white is only 3.5:1) */
+  --mx-blue: #0051ba; /* white text 7.3:1 */
+  --mx-light-blue: #5bc0eb; /* dark text 8.4:1 */
+  --mx-lime: #7ac943; /* dark text 8.5:1 */
+  --mx-yellow: #ffd500; /* dark text 12.6:1 */
+  --mx-grey: #8a8d91; /* dark text 5.2:1 (white is only 3.3:1) */
+  --mx-purple: #6a3fa0; /* white text 7.4:1; also the UI accent */
+  --mx-cream: #f5e6b8; /* dark text 14.0:1 */
+  --mx-white: #ffffff; /* dark text 17.4:1, always with a dark border */
+
+  /* Neutrals */
+  --ink: #1a1a1a; /* text, borders, neutral buttons */
+  --ink-hover: #3f3f46; /* white text 10.4:1 */
+  --on-ink: #ffffff;
+  --paper: #ffffff;
+  --page-grey: #f4f4f5;
+  --hover-grey: #e4e4e7;
+  --muted-ink: #52525b; /* 7.7:1 on white, 7.1:1 on the page grey */
+  --scrim: rgb(26 26 26 / 0.6);
+  --shadow: rgb(0 0 0 / 0.18);
+  --ui-accent: var(--mx-purple); /* nav, recording, selected controls, focus on the home screen */
+
+  /* High contrast mode */
+  --hc-bg: #000000;
+  --hc-fg: #ffffff;
+  --hc-accent: #ffff00;
+  --hc-scrim: rgb(0 0 0 / 0.85);
+
+  /* Shapes */
+  --sticker-radius: 0.75rem;
+  --gap-width: 2px;
 }
 
 html[data-high-contrast="true"] {
@@ -53,6 +103,13 @@ html[data-high-contrast="true"] {
   --colour-error-bg: #000000;
   --colour-error-text: #ffffff;
   --colour-success-text: #ffffff;
+  --colour-panel: #000000;
+  --colour-link: #ffff00;
+  --colour-link-hover: #ffff00;
+  --colour-line: #ffffff;
+  --colour-highlight-bg: #000000;
+  --colour-highlight-line: #ffffff;
+  --colour-highlight-text: #ffffff;
 }
 
 html[data-dyslexia-font="true"] body {
@@ -71,6 +128,7 @@ html {
 }
 
 body {
+  accent-color: var(--colour-primary); /* radios and checkboxes */
   margin: 0;
   background: var(--colour-bg);
   color: var(--colour-text);
@@ -115,7 +173,7 @@ img {
 }
 
 a {
-  color: var(--colour-primary);
+  color: var(--colour-link);
   text-underline-offset: 0.15em;
   display: inline-flex;
   align-items: center;
@@ -124,7 +182,7 @@ a {
 }
 
 a:hover {
-  color: var(--colour-primary-hover);
+  color: var(--colour-link-hover);
 }
 
 button,
@@ -142,13 +200,13 @@ button {
   justify-content: center;
   gap: var(--space-s);
   padding: var(--space-s) var(--space-l);
-  border: 2px solid var(--colour-primary);
+  border: 1px solid var(--colour-primary);
   border-radius: var(--radius);
   background: var(--colour-primary);
   color: var(--colour-on-primary);
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
-  transition: background-color 150ms ease;
+  transition: background-color 150ms ease, border-color 150ms ease;
 }
 
 button:hover:not(:disabled) {
@@ -158,32 +216,35 @@ button:hover:not(:disabled) {
 
 button:disabled {
   cursor: not-allowed;
-  opacity: 0.7;
+  opacity: 0.5;
 }
 
 button.secondary {
-  background: var(--colour-bg);
-  color: var(--colour-primary);
+  background: var(--colour-panel);
+  color: var(--colour-text);
+  border-color: var(--colour-border);
 }
 
 button.secondary:hover:not(:disabled) {
   background: var(--colour-surface);
-  color: var(--colour-primary-hover);
+  border-color: var(--colour-text);
+  color: var(--colour-text);
 }
 
 button.big {
   width: 100%;
   min-height: 4.5rem;
   font-size: 1.375rem;
+  border-radius: var(--radius-panel);
 }
 
 input,
 select,
 textarea {
   padding: var(--space-s) var(--space-m);
-  border: 2px solid var(--colour-border);
+  border: 1px solid var(--colour-border);
   border-radius: var(--radius);
-  background: var(--colour-bg);
+  background: var(--colour-panel);
   color: var(--colour-text);
 }
 
@@ -217,7 +278,7 @@ textarea {
 .alert {
   padding: var(--space-m);
   border-left: 0.375rem solid var(--colour-error-text);
-  border-radius: var(--radius);
+  border-radius: var(--radius-panel);
   background: var(--colour-error-bg);
   color: var(--colour-error-text);
 }
@@ -228,8 +289,8 @@ textarea {
 }
 
 .preview {
-  border: 2px solid var(--colour-border);
-  border-radius: var(--radius);
+  border: 1px solid var(--colour-line);
+  border-radius: var(--radius-panel);
   max-height: 60vh;
   object-fit: contain;
   background: var(--colour-surface);
@@ -237,8 +298,9 @@ textarea {
 
 .card {
   padding: var(--space-m);
-  border: 2px solid var(--colour-border);
-  border-radius: var(--radius);
+  border: 1px solid var(--colour-line);
+  border-radius: var(--radius-panel);
+  background: var(--colour-panel);
   display: flex;
   flex-direction: column;
   gap: var(--space-s);
@@ -246,9 +308,10 @@ textarea {
 
 .notice {
   padding: var(--space-m);
-  border-left: 0.375rem solid var(--colour-primary);
-  border-radius: var(--radius);
-  background: var(--colour-surface);
+  border: 1px solid var(--colour-line);
+  border-left: 0.375rem solid var(--colour-link);
+  border-radius: var(--radius-panel);
+  background: var(--colour-panel);
 }
 
 .todo-list {
@@ -289,16 +352,16 @@ legend {
   gap: var(--space-m);
   min-height: 3.5rem;
   padding: var(--space-s) var(--space-m);
-  border: 2px solid var(--colour-border);
-  border-radius: var(--radius);
-  background: var(--colour-bg);
+  border: 1px solid var(--colour-border);
+  border-radius: var(--radius-panel);
+  background: var(--colour-panel);
   font-size: 1.25rem;
   font-weight: 600;
   cursor: pointer;
 }
 
 .tile:hover {
-  background: var(--colour-surface);
+  border-color: var(--colour-text);
 }
 
 .tile:has(input:focus-visible) {
@@ -307,9 +370,9 @@ legend {
 }
 
 .tile-chosen {
-  border-width: 0.25rem;
+  border-width: 0.1875rem;
   border-color: var(--colour-primary);
-  background: var(--colour-surface);
+  background: var(--colour-panel);
 }
 
 .tile-chosen-mark {
@@ -365,8 +428,8 @@ fieldset .checkbox {
 
 .key-moves {
   padding: var(--space-m);
-  border: 2px solid var(--colour-border);
-  border-radius: var(--radius);
+  border: 1px solid var(--colour-line);
+  border-radius: var(--radius-panel);
   background: var(--colour-surface);
   font-family: ui-monospace, Consolas, monospace;
   font-size: 1.5rem;
@@ -462,8 +525,9 @@ fieldset .checkbox {
     max-height: calc(100vh - 2 * var(--space-m));
     overflow-y: auto;
     padding: var(--space-m);
-    border: 2px solid var(--colour-border);
-    border-radius: var(--radius);
+    border: 1px solid var(--colour-line);
+    border-radius: var(--radius-panel);
+    background: var(--colour-panel);
   }
 
   .tree,
@@ -484,20 +548,22 @@ fieldset .checkbox {
     gap: var(--space-xs) var(--space-s);
     justify-items: start;
     padding: var(--space-xs) var(--space-s);
-    background: var(--colour-bg);
+    background: transparent;
     color: var(--colour-text);
-    border: 2px solid transparent;
+    border: 1px solid transparent;
     font-weight: 400;
     text-align: left;
   }
 
   button.tree-row:hover:not(:disabled) {
-    background: var(--colour-surface);
-    border-color: var(--colour-border);
+    background: var(--colour-panel);
+    border-color: var(--colour-line);
   }
 
-  button.tree-row-selected {
-    border-color: var(--colour-primary);
+  button.tree-row-selected,
+  button.tree-row-selected:hover:not(:disabled) {
+    background: var(--colour-panel);
+    border-color: var(--colour-text);
     font-weight: 600;
   }
 
@@ -514,16 +580,16 @@ fieldset .checkbox {
   .tree-bar {
     grid-column: 1 / -1;
     width: 100%;
-    height: 0.375rem;
-    background: var(--colour-surface);
-    border-radius: var(--radius);
+    height: 0.25rem;
+    background: var(--colour-line);
+    border-radius: var(--radius-pill);
   }
 
   .tree-bar > span {
     display: block;
     height: 100%;
-    background: var(--colour-primary);
-    border-radius: var(--radius);
+    background: var(--colour-link);
+    border-radius: var(--radius-pill);
   }
 
   .tree-actions {
@@ -542,7 +608,14 @@ fieldset .checkbox {
     display: flex;
     flex-direction: column;
     gap: var(--space-s);
+    padding-bottom: var(--space-l);
     margin-bottom: var(--space-l);
+    border-bottom: 1px solid var(--colour-line);
+  }
+
+  .backend-panel:last-child {
+    border-bottom: 0;
+    margin-bottom: 0;
   }
 
   .cubelog {
@@ -564,14 +637,14 @@ fieldset .checkbox {
 
   button.cubelog-entry {
     justify-content: flex-start;
-    background: var(--colour-bg);
+    background: transparent;
     color: var(--colour-text);
-    border: 2px solid transparent;
+    border: 1px solid transparent;
   }
 
   button.cubelog-entry:hover:not(:disabled) {
     background: var(--colour-surface);
-    border-color: var(--colour-border);
+    border-color: var(--colour-line);
   }
 
   .mono {
@@ -581,8 +654,9 @@ fieldset .checkbox {
 
   .cube-3d-view {
     min-height: 12rem;
-    border: 2px dashed var(--colour-border);
-    border-radius: var(--radius);
+    border: 1px dashed var(--colour-border);
+    border-radius: var(--radius-panel);
+    background: var(--colour-bg);
   }
 
   .outsider-tile {
@@ -591,9 +665,8 @@ fieldset .checkbox {
     justify-content: flex-end;
     min-height: 6rem;
     padding: var(--space-m);
-    border: 2px solid var(--colour-border);
-    border-radius: var(--radius);
-    background: var(--colour-surface);
+    border: 1px solid var(--colour-line);
+    border-radius: var(--radius-panel);
   }
 
   .letter-panel {
@@ -607,8 +680,8 @@ fieldset .checkbox {
   margin: 0;
   padding: var(--space-s) var(--space-m);
   background: var(--colour-text);
-  color: var(--colour-bg);
-  font-weight: 700;
+  color: var(--colour-panel);
+  font-weight: 600;
   text-align: center;
 }
 
@@ -624,11 +697,11 @@ fieldset .checkbox {
   gap: var(--space-s);
   min-height: var(--tap-target);
   padding: var(--space-s) var(--space-l);
-  border: 2px solid var(--colour-primary);
+  border: 1px solid var(--colour-primary);
   border-radius: var(--radius);
   background: var(--colour-primary);
   color: var(--colour-on-primary);
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
 }
 
@@ -642,15 +715,42 @@ fieldset .checkbox {
   width: 100%;
   min-height: 4.5rem;
   font-size: 1.375rem;
+  border-radius: var(--radius-panel);
 }
 
 .toggle {
-  display: flex;
-  gap: var(--space-s);
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-self: flex-start;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--colour-border);
+  border-radius: var(--radius-pill);
+  background: var(--colour-panel);
 }
 
-button.toggle-on {
-  border-width: 0.25rem;
+.toggle button {
+  border-radius: var(--radius-pill);
+  padding: var(--space-xs) var(--space-l);
+}
+
+.toggle button.secondary {
+  border-color: transparent;
+  background: transparent;
+  color: var(--colour-text-muted);
+}
+
+.toggle button.secondary:hover:not(:disabled) {
+  background: var(--colour-surface);
+  border-color: transparent;
+  color: var(--colour-text);
+}
+
+button.toggle-on,
+button.toggle-on:hover:not(:disabled) {
+  background: var(--colour-primary);
+  border-color: var(--colour-primary);
+  color: var(--colour-on-primary);
 }
 
 .field {
@@ -682,21 +782,22 @@ button.toggle-on {
   gap: var(--space-xs);
   width: 100%;
   padding: var(--space-m);
-  border: 2px solid var(--colour-border);
-  border-radius: var(--radius);
+  border: 1px solid var(--colour-line);
+  border-radius: var(--radius-panel);
+  background: var(--colour-panel);
   color: var(--colour-text);
   text-decoration: none;
 }
 
 .letter-card:hover {
-  background: var(--colour-surface);
+  border-color: var(--colour-text);
   color: var(--colour-text);
 }
 
 .letter-sender {
   font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--colour-primary);
+  font-weight: 600;
+  color: var(--colour-text);
   text-decoration: underline;
   text-underline-offset: 0.15em;
 }
@@ -705,8 +806,9 @@ button.toggle-on {
   display: inline-block;
   padding: 0 var(--space-s);
   border-radius: var(--radius);
-  background: var(--colour-focus);
-  color: var(--colour-on-focus); /* white on amber 4.9:1, black on yellow in high contrast */
+  background: var(--colour-highlight-bg);
+  color: var(--colour-highlight-text); /* 9.6:1; white on black in high contrast */
+  box-shadow: inset 0 0 0 1px var(--colour-highlight-line);
   font-weight: 700;
 }
 
@@ -724,19 +826,22 @@ button.wall-tile {
   justify-content: flex-end;
   text-align: left;
   padding: var(--space-m);
-  background: var(--colour-surface);
+  background: var(--colour-panel);
   color: var(--colour-text);
-  border: 2px solid var(--colour-border);
+  border: 1px solid var(--colour-line);
+  border-radius: var(--radius-panel);
+  font-weight: 400;
 }
 
 button.wall-tile:hover:not(:disabled) {
-  background: var(--colour-bg);
-  border-color: var(--colour-primary);
+  background: var(--colour-panel);
+  border-color: var(--colour-text);
 }
 
 button.wall-tile.wall-tile-found {
-  border-width: 0.375rem;
+  border-width: 0.25rem;
   border-color: var(--colour-focus);
+  background: var(--colour-highlight-bg);
 }
 
 .wall-sender {
@@ -788,15 +893,27 @@ ol {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-m);
-  padding: var(--space-m);
-  border: 2px solid var(--colour-primary);
-  border-radius: var(--radius);
-  background: var(--colour-surface);
+  padding: var(--space-s) var(--space-m);
+  border: 1px solid var(--colour-highlight-line);
+  border-radius: var(--radius-panel);
+  background: var(--colour-highlight-bg);
+  color: var(--colour-highlight-text);
 }
 
 .badge {
   font-weight: 600;
-  color: var(--colour-primary);
+  color: var(--colour-highlight-text);
+}
+
+.change-ready button {
+  background: var(--colour-highlight-text);
+  border-color: var(--colour-highlight-text);
+  color: var(--colour-highlight-bg);
+}
+
+.change-ready button:hover:not(:disabled) {
+  background: var(--colour-text);
+  border-color: var(--colour-text);
 }
 
 /* On narrow screens, keep "Change ready" + "Play change" pinned to the bottom of the screen
@@ -811,7 +928,7 @@ ol {
     z-index: 10;
     margin: 0;
     border-radius: 0;
-    border-width: 2px 0 0;
+    border-width: 1px 0 0;
     justify-content: space-between;
     padding: var(--space-s) max(var(--space-m), env(safe-area-inset-right))
       max(var(--space-s), env(safe-area-inset-bottom)) max(var(--space-m), env(safe-area-inset-left));
@@ -852,8 +969,9 @@ ol {
   flex-direction: column;
   gap: var(--space-s);
   padding: var(--space-m);
-  border: 2px solid var(--colour-border);
-  border-radius: var(--radius);
+  border: 1px solid var(--colour-line);
+  border-radius: var(--radius-panel);
+  background: var(--colour-panel);
 }
 
 .flag-warning {
@@ -872,15 +990,16 @@ ol {
 .quote {
   margin: 0;
   padding: var(--space-s) var(--space-m);
-  border-left: 0.375rem solid var(--colour-border);
+  border-left: 0.25rem solid var(--colour-line);
   background: var(--colour-bg);
   font-style: italic;
 }
 
 .play-aloud {
   padding: var(--space-m);
-  border: 2px solid var(--colour-border);
-  border-radius: var(--radius);
+  border: 1px solid var(--colour-line);
+  border-radius: var(--radius-panel);
+  background: var(--colour-panel);
 }
 
 .hear-panel {
