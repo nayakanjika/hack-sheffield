@@ -46,3 +46,13 @@ export function CloseIcon() {
     </svg>
   );
 }
+
+/** Warning triangle: always shown with the word "Emergency". */
+export function WarningIcon({ className }: { className?: string }) {
+  return (
+    <svg {...common} strokeWidth={2.5} className={className}>
+      <path d="M12 3.5 2.5 20h19L12 3.5z" />
+      <path d="M12 10v4.5M12 17.25v.01" />
+    </svg>
+  );
+}

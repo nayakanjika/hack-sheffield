@@ -7,7 +7,7 @@ import { styles } from "./styles";
 interface Props {
   /** Every item (null while loading); the grid filters and sorts them itself. */
   items: Item[] | null;
-  /** Category to show, or "all". Shown nearest deadline first. */
+  /** Category to show, "all" or "emergency". Emergencies first, then nearest deadline. */
   filter?: CategoryFilter;
   onOpen: (item: Item, opener: HTMLButtonElement) => void;
 }
@@ -20,6 +20,20 @@ export default function CardGrid({ items, filter = "all", onOpen }: Props) {
   if (shown.length === 0) {
     if (filter === "all") {
       return <p className={styles.empty}>No letters yet. Press Scan to add your first one.</p>;
+    }
+    if (filter === "emergency") {
+      return (
+        <div className={styles.empty}>
+          <p>
+            <strong>Nothing urgent right now.</strong> Letters that are overdue or marked urgent will show up here.
+          </p>
+          <p>
+            <Link href="/home" scroll={false}>
+              Show all letters
+            </Link>
+          </p>
+        </div>
+      );
     }
     const label = CATEGORIES[filter].label;
     return (

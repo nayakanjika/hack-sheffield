@@ -16,7 +16,8 @@ const HOLD_KEYS = new Set([" ", "Enter"]);
 export default function ActionButtons({ onScan, onVoice }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [talk, setTalk] = useState<TalkState>("idle");
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState({ text: "", error: false });
+  const say = (text: string, error = false) => setStatus({ text, error });
 
   const holding = useRef(false); // true from press until release, even while the mic is starting
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -40,10 +41,10 @@ export default function ActionButtons({ onScan, onVoice }: Props) {
   async function startTalking() {
     if (holding.current) return;
     holding.current = true;
-    setStatus("");
+    say("");
     if (typeof MediaRecorder === "undefined" || !navigator.mediaDevices?.getUserMedia) {
       holding.current = false;
-      setStatus("Voice recording isn't supported in this browser.");
+      say("Voice recording isn't supported in this browser.", true);
       return;
     }
     setTalk("starting");
@@ -66,21 +67,21 @@ export default function ActionButtons({ onScan, onVoice }: Props) {
         setTalk("idle");
         const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
         if (blob.size > 0) {
-          setStatus("Got it.");
+          say("Got it.");
           onVoice(blob);
         } else {
-          setStatus("I didn't hear anything. Hold the button while you talk.");
+          say("I didn't hear anything. Hold the button while you talk.");
         }
       };
       recorderRef.current = recorder;
       recorder.start();
       setTalk("recording");
-      setStatus("Recording. Let go to stop.");
+      say("Recording. Let go to stop.");
     } catch {
       holding.current = false;
       releaseMic();
       setTalk("idle");
-      setStatus("Couldn't use the microphone. Check that this site is allowed to use it.");
+      say("Couldn't use the microphone. Check that this site is allowed to use it.", true);
     }
   }
 
@@ -115,7 +116,7 @@ export default function ActionButtons({ onScan, onVoice }: Props) {
 
   return (
     <div className={styles.actions}>
-      <button type="button" className={`${styles.action} ${styles.scan}`} onClick={() => fileRef.current?.click()}>
+      <button type="button" className={styles.action} onClick={() => fileRef.current?.click()}>
         <CameraIcon />
         Scan
       </button>
@@ -130,7 +131,7 @@ export default function ActionButtons({ onScan, onVoice }: Props) {
           const file = event.target.files?.[0];
           event.target.value = ""; // so choosing the same file again still fires
           if (file) {
-            setStatus(`Got ${file.name}.`);
+            say(`Got ${file.name}.`);
             onScan(file);
           }
         }}
@@ -156,8 +157,10 @@ export default function ActionButtons({ onScan, onVoice }: Props) {
       <p id="talk-hint" className="visually-hidden">
         Press and hold to record, with the mouse, a finger, or the Space or Enter key. Let go to stop.
       </p>
-      <p role="status" aria-live="polite" className={`${styles.actionStatus} ${styles.muted}`}>
-        {status}
+      {/* Errors use the reserved red, and always say what went wrong in words. */}
+      <p role="status" aria-live="polite" className={`${styles.actionStatus} ${status.error ? styles.error : styles.muted}`}>
+        {status.error && "Error: "}
+        {status.text}
       </p>
     </div>
   );

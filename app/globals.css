@@ -48,22 +48,45 @@
   --colour-on-focus: #ffffff;
 }
 
-/* Rubik's cube palette: the six sticker colours, defined once for the whole app.
-   Text on each (WCAG AA, 4.5:1): dark on yellow, orange, white and green; white on red and blue.
-   Green is dark-on because white on #009E60 is only 3.5:1. */
+/* Home screen colours, each defined once. Colour always means a category or urgency, never decoration.
+   Text on each (WCAG AA, 4.5:1 or better) is noted beside it. */
 :root {
-  --cube-red: #c41e3a; /* white text 5.8:1 */
-  --cube-red-live: #e0263f; /* recording; white text 4.7:1 */
-  --cube-orange: #ff5800; /* dark text 5.5:1 */
-  --cube-yellow: #ffd500; /* dark text 12.6:1 */
-  --cube-green: #009e60; /* dark text 5.0:1 */
-  --cube-blue: #0051ba; /* white text 7.3:1 */
-  --cube-white: #ffffff; /* dark text 17.4:1 */
-  --cube-gap: #1a1a1a; /* sticker borders and dark text */
-  --cube-on-dark: #ffffff;
-  --cube-page: #f4f4f5; /* very light grey so the colours pop */
-  --cube-sticker-radius: 0.75rem;
-  --cube-gap-width: 2px;
+  /* Urgency: reserved. Red is ONLY for emergencies (urgent or overdue) and errors. */
+  --urgent-red: #d62828; /* white text 5.0:1 */
+  --warning-orange: #ff8c00; /* only "deadline soon" (within 3 days); dark text 7.5:1 */
+
+  /* Category colours: Megaminx palette, with red and pink left out. */
+  --mx-green: #009e60; /* dark text 5.0:1 (white is only 3.5:1) */
+  --mx-blue: #0051ba; /* white text 7.3:1 */
+  --mx-light-blue: #5bc0eb; /* dark text 8.4:1 */
+  --mx-lime: #7ac943; /* dark text 8.5:1 */
+  --mx-yellow: #ffd500; /* dark text 12.6:1 */
+  --mx-grey: #8a8d91; /* dark text 5.2:1 (white is only 3.3:1) */
+  --mx-purple: #6a3fa0; /* white text 7.4:1; also the UI accent */
+  --mx-cream: #f5e6b8; /* dark text 14.0:1 */
+  --mx-white: #ffffff; /* dark text 17.4:1, always with a dark border */
+
+  /* Neutrals */
+  --ink: #1a1a1a; /* text, borders, neutral buttons */
+  --ink-hover: #3f3f46; /* white text 10.4:1 */
+  --on-ink: #ffffff;
+  --paper: #ffffff;
+  --page-grey: #f4f4f5;
+  --hover-grey: #e4e4e7;
+  --muted-ink: #52525b; /* 7.7:1 on white, 7.1:1 on the page grey */
+  --scrim: rgb(26 26 26 / 0.6);
+  --shadow: rgb(0 0 0 / 0.18);
+  --ui-accent: var(--mx-purple); /* nav, recording, selected controls, focus on the home screen */
+
+  /* High contrast mode */
+  --hc-bg: #000000;
+  --hc-fg: #ffffff;
+  --hc-accent: #ffff00;
+  --hc-scrim: rgb(0 0 0 / 0.85);
+
+  /* Shapes */
+  --sticker-radius: 0.75rem;
+  --gap-width: 2px;
 }
 
 html[data-high-contrast="true"] {

@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from "react";
-import { CATEGORIES, formatDeadline, urgency, urgencyLabel, type Item } from "@/lib/items";
+import { CATEGORIES, formatDeadline, isEmergency, urgency, urgencyLabel, type Item } from "@/lib/items";
 import CategoryChip from "./CategoryChip";
+import EmergencyBadge from "./EmergencyBadge";
 import { CloseIcon } from "./icons";
 import { styles } from "./styles";
 
@@ -46,12 +47,14 @@ export default function ItemModal({ item, onClose, extraFields }: Props) {
   }
 
   const colour = item ? CATEGORIES[item.category].colour : "white";
-  const level = item ? urgency(item.deadline) : "later";
+  const level = item ? urgency(item) : "later";
+  const emergency = item ? isEmergency(item) : false;
+  const dueLabel = item ? urgencyLabel(item.deadline) : null;
 
   return (
     <dialog
       ref={dialogRef}
-      className={styles.modal}
+      className={`${styles.modal} ${emergency ? styles.modalEmergency : ""}`}
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault(); // Esc: let React state close it, so it stays in sync
@@ -74,7 +77,8 @@ export default function ItemModal({ item, onClose, extraFields }: Props) {
               {item.title}
             </h2>
 
-            <div>
+            <div className={styles.cardTags}>
+              {emergency && <EmergencyBadge />}
               <CategoryChip category={item.category} />
             </div>
 
@@ -96,7 +100,7 @@ export default function ItemModal({ item, onClose, extraFields }: Props) {
                 className={`${styles.deadlineBox} ${level === "later" ? styles.plain : styles[level]}`}
               >
                 <time dateTime={item.deadline}>{formatDeadline(item.deadline, "long")}</time>
-                {level !== "later" && <span>· {urgencyLabel(item.deadline)}</span>}
+                {dueLabel && <span>· {dueLabel}</span>}
               </p>
             </section>
 

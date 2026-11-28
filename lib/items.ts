@@ -14,6 +14,8 @@ export interface Item {
   /** ISO date, "YYYY-MM-DD". */
   deadline: string;
   description: string;
+  /** Marked urgent by the sender or the user. Urgent and overdue items count as emergencies. */
+  urgent?: boolean;
 }
 
 /** Today plus `days`, as "YYYY-MM-DD" (so the demo always has items due soon and overdue). */
@@ -69,6 +71,7 @@ const MOCK_ITEMS: Item[] = [
     id: "repair-visit",
     title: "Boiler repair visit",
     category: "housing",
+    urgent: true,
     summaryWords: ["repair", "engineer visit", "8am to 1pm"],
     deadline: inDays(3),
     description:
@@ -116,6 +119,7 @@ const MOCK_ITEMS: Item[] = [
     id: "benefits-review",
     title: "Universal Credit review",
     category: "work",
+    urgent: true,
     summaryWords: ["review", "upload payslips", "journal"],
     deadline: inDays(1),
     description:
@@ -193,12 +197,20 @@ export function daysUntil(isoDate: string, today: Date = new Date()): number | n
   return Math.round((due - now) / 86_400_000);
 }
 
-/** "overdue", "soon" (within a week) or "later": drives the deadline highlight. */
-export function urgency(isoDate: string): "overdue" | "soon" | "later" {
-  const days = daysUntil(isoDate);
-  if (days === null) return "later";
-  if (days < 0) return "overdue";
-  return days <= 7 ? "soon" : "later";
+/** Due within this many days (and not overdue) counts as "soon": the orange warning. */
+export const SOON_DAYS = 3;
+
+/** Emergency = marked urgent, or past its deadline. Shown in red, with the word "Emergency". */
+export function isEmergency(item: Item): boolean {
+  const days = daysUntil(item.deadline);
+  return Boolean(item.urgent) || (days !== null && days < 0);
+}
+
+/** "emergency" (red), "soon" (orange, within 3 days) or "later" (no highlight). */
+export function urgency(item: Item): "emergency" | "soon" | "later" {
+  if (isEmergency(item)) return "emergency";
+  const days = daysUntil(item.deadline);
+  return days !== null && days <= SOON_DAYS ? "soon" : "later";
 }
 
 /** "Mon 7 Dec" (short, for cards) or "Monday 7 December 2026" (long, for the modal). */
@@ -212,25 +224,32 @@ export function formatDeadline(isoDate: string, style: "short" | "long"): string
   return new Intl.DateTimeFormat("en-GB", options).format(new Date(Date.UTC(y, m - 1, d))).replace(",", "");
 }
 
-/** "Overdue by 2 days", "Due today", "Due tomorrow", "Due in 5 days", or null if it's more than a week off. */
+/** "Overdue by 2 days", "Due today", "Due tomorrow", "Due in 3 days", or null if it's further off. */
 export function urgencyLabel(isoDate: string): string | null {
   const days = daysUntil(isoDate);
-  if (days === null || days > 7) return null;
+  if (days === null || days > SOON_DAYS) return null;
   if (days < 0) return days === -1 ? "Overdue by 1 day" : `Overdue by ${-days} days`;
   if (days === 0) return "Due today";
   return days === 1 ? "Due tomorrow" : `Due in ${days} days`;
 }
 
-/** Items in one category (or all of them), nearest deadline first (overdue at the top). */
+/** Items for a sidebar filter: emergencies first in every view, then nearest deadline first. */
 export function filterItems(items: Item[], filter: CategoryFilter): Item[] {
   return items
-    .filter((item) => filter === "all" || item.category === filter)
-    .sort((x, y) => x.deadline.localeCompare(y.deadline));
+    .filter((item) =>
+      filter === "all" ? true : filter === "emergency" ? isEmergency(item) : item.category === filter,
+    )
+    .sort(
+      (x, y) => Number(isEmergency(y)) - Number(isEmergency(x)) || x.deadline.localeCompare(y.deadline),
+    );
 }
 
-/** How many items each category has (and "all"), for the sidebar counts. */
+/** How many items each filter would show, for the sidebar counts. */
 export function countByCategory(items: Item[]): Record<CategoryFilter, number> {
-  const counts = { all: items.length } as Record<CategoryFilter, number>;
-  for (const item of items) counts[item.category] = (counts[item.category] ?? 0) + 1;
+  const counts = { all: items.length, emergency: 0 } as Record<CategoryFilter, number>;
+  for (const item of items) {
+    counts[item.category] = (counts[item.category] ?? 0) + 1;
+    if (isEmergency(item)) counts.emergency += 1;
+  }
   return counts;
 }

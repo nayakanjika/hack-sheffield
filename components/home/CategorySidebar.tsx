@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRef, type KeyboardEvent } from "react";
-import { CATEGORY_LIST, type CategoryFilter, type CubeColour } from "@/lib/categories";
+import { CATEGORY_LIST, type CategoryFilter } from "@/lib/categories";
+import { WarningIcon } from "./icons";
 import { styles } from "./styles";
 
 interface Props {
@@ -13,31 +14,36 @@ interface Props {
 interface Entry {
   id: CategoryFilter;
   label: string;
-  colour: CubeColour | null; // null = "All"
-  icon: string;
+  /** Class from styles for the colour square and the active fill (null = "All"). */
+  fill: string | null;
+  icon: string | null;
 }
 
-const ENTRIES: Entry[] = [{ id: "all", label: "All", colour: null, icon: "▦" }, ...CATEGORY_LIST];
+const ENTRIES: Entry[] = [
+  { id: "emergency", label: "Emergency", fill: styles.urgent, icon: null },
+  { id: "all", label: "All", fill: null, icon: "▦" },
+  ...CATEGORY_LIST.map((c) => ({ id: c.id, label: c.label, fill: styles[c.colour], icon: c.icon })),
+];
 
 function hrefFor(id: CategoryFilter) {
   return id === "all" ? "/home" : `/home?category=${id}`;
 }
 
-/** "All" sticker: a tiny 2x2 cube face, so it still reads as "every colour". */
+/** "All" sticker: a tiny 2x2 face of category colours. */
 function AllSticker() {
   return (
     <span className={`${styles.sticker} ${styles.stickerAll}`} aria-hidden="true">
-      <span className={styles.red} />
+      <span className={styles.green} />
       <span className={styles.blue} />
       <span className={styles.yellow} />
-      <span className={styles.green} />
+      <span className={styles.lightBlue} />
     </span>
   );
 }
 
 /**
  * Category filter. Desktop: a sidebar on the right. Tablet and phone: a scrolling row of chips.
- * Keyboard: Tab reaches the active category; arrow keys (and Home / End) move between categories;
+ * Keyboard: Tab reaches the active entry; arrow keys (and Home / End) move between entries;
  * Enter selects. The choice lives in the URL (?category=…), so refresh and Back both work.
  */
 export default function CategorySidebar({ filter, counts }: Props) {
@@ -68,9 +74,10 @@ export default function CategorySidebar({ filter, counts }: Props) {
         {ENTRIES.map((entry, index) => {
           const active = entry.id === filter;
           const count = counts[entry.id] ?? 0;
-          const fill = active ? (entry.colour ? styles[entry.colour] : styles.catActiveAll) : "";
+          const isEmergency = entry.id === "emergency";
+          const activeFill = active ? (entry.fill ?? styles.catActiveAll) : "";
           return (
-            <li key={entry.id}>
+            <li key={entry.id} className={isEmergency ? styles.catEmergencyItem : undefined}>
               <Link
                 ref={(el) => {
                   linkRefs.current[index] = el;
@@ -79,22 +86,25 @@ export default function CategorySidebar({ filter, counts }: Props) {
                 scroll={false}
                 aria-current={active ? "page" : undefined}
                 tabIndex={active ? 0 : -1}
-                className={`${styles.catLink} ${active ? styles.catActive : ""} ${fill}`}
+                className={`${styles.catLink} ${active ? styles.catActive : ""} ${activeFill}`}
                 onKeyDown={(event) => onKeyDown(event, index)}
               >
-                {entry.colour ? (
-                  <span className={`${styles.sticker} ${styles.pattern} ${styles[entry.colour]}`} aria-hidden="true" />
+                {entry.fill ? (
+                  <span className={`${styles.sticker} ${styles.pattern} ${entry.fill}`} aria-hidden="true" />
                 ) : (
                   <AllSticker />
                 )}
                 <span className={styles.catIcon} aria-hidden="true">
-                  {entry.icon}
+                  {isEmergency ? <WarningIcon className={styles.badgeIcon} /> : entry.icon}
                 </span>
                 <span className={styles.catLabel}>{entry.label}</span>
-                <span className={styles.catCount}>
-                  {count}
-                  <span className="visually-hidden">{count === 1 ? " item" : " items"}</span>
-                </span>
+                {/* Emergency hides its count at zero; categories always show theirs. */}
+                {!(isEmergency && count === 0) && (
+                  <span className={`${styles.catCount} ${isEmergency ? styles.countUrgent : ""}`}>
+                    {count}
+                    <span className="visually-hidden">{count === 1 ? " item" : " items"}</span>
+                  </span>
+                )}
               </Link>
             </li>
           );

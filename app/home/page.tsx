@@ -27,13 +27,18 @@ function LetterBrowser() {
   const filter = parseCategory(useSearchParams().get("category"));
   const [items, setItems] = useState<Item[] | null>(null);
   const [selected, setSelected] = useState<Item | null>(null);
+  const [loadError, setLoadError] = useState(false);
   const openerRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     let live = true;
     getItems().then(
       (list) => live && setItems(list),
-      () => live && setItems([]),
+      () => {
+        if (!live) return;
+        setItems([]);
+        setLoadError(true);
+      },
     );
     return () => {
       live = false;
@@ -61,6 +66,12 @@ function LetterBrowser() {
       </div>
       <section className={styles.browseMain} aria-label="Letters">
         <CategoryHeader filter={filter} count={shownCount} />
+        {loadError && (
+          <p role="alert" className={styles.alert}>
+            <strong className={styles.error}>Error:</strong> Couldn&apos;t load your letters. Check your
+            connection and refresh the page.
+          </p>
+        )}
         <CardGrid items={items} filter={filter} onOpen={open} />
       </section>
       <ItemModal item={selected} onClose={close} />
