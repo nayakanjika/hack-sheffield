@@ -3,9 +3,8 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
+import LetterView from "@/components/LetterView";
 import { loadLetters, type LoadedLetter } from "@/lib/letters";
-
-// Placeholder until the real Letter view lands. Letter text is rendered as plain text only.
 
 function Opening() {
   return (
@@ -18,12 +17,12 @@ function Opening() {
 export default function LetterPage() {
   return (
     <Suspense fallback={<Opening />}>
-      <LetterView />
+      <LetterLoader />
     </Suspense>
   );
 }
 
-function LetterView() {
+function LetterLoader() {
   const { id } = useParams<{ id: string }>();
   const [letter, setLetter] = useState<LoadedLetter | null | undefined>(undefined);
 
@@ -42,6 +41,9 @@ function LetterView() {
   if (letter === null) {
     return (
       <main>
+        <p>
+          <Link href="/">Back to my letters</Link>
+        </p>
         <h1>Letter not found</h1>
         <p>
           <Link href="/scan">Scan a letter</Link>
@@ -50,11 +52,5 @@ function LetterView() {
     );
   }
 
-  return (
-    <main>
-      <h1>{letter.record.sender}</h1>
-      <p className="success">Filed.</p>
-      <p>{letter.record.summary}</p>
-    </main>
-  );
+  return <LetterView key={letter.record.id} record={letter.record} />;
 }

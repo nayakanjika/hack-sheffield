@@ -49,6 +49,19 @@ export async function scanLetter(
   return (await res.json()) as ScanResult;
 }
 
+/** Turns text into speech. Returns an audio/mpeg Blob. (Fake mode is handled by the caller.) */
+export async function speak(text: string, language: string): Promise<Blob> {
+  const res = await fetch("/api/speak", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text, language }),
+  });
+  if (!res.ok) {
+    throw new Error(`Speak failed with status ${res.status}`);
+  }
+  return await res.blob();
+}
+
 export async function approveLetter(
   runId: string,
   approved: boolean,
