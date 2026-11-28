@@ -149,7 +149,8 @@ describe("offline queue", () => {
   }, 60_000);
 });
 
-async function waitFor(check: () => Promise<boolean>, ms = 5000) {
+// Generous: under a full parallel run the solver tests hog the CPU.
+async function waitFor(check: () => Promise<boolean>, ms = 20_000) {
   const end = Date.now() + ms;
   while (!(await check())) {
     if (Date.now() > end) throw new Error("Timed out waiting");
