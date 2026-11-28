@@ -1,14 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Processing from "@/components/Processing";
 import ScanButton from "@/components/ScanButton";
 import { scanLetter } from "@/lib/api";
 import { compressImage } from "@/lib/image";
+import { savePending } from "@/lib/pending";
 import { getSettings } from "@/lib/settings";
 
-const PENDING_KEY = "cubicle.pending";
+/** Shown after the user cancels on the Approve screen (/scan?cancelled=1). */
+function CancelledNotice({ hidden }: { hidden: boolean }) {
+  const params = useSearchParams();
+  if (hidden || params.get("cancelled") !== "1") return null;
+  return <p className="notice">Cancelled. Nothing was saved.</p>;
+}
 
 type Phase =
   | { kind: "idle" }
@@ -53,7 +59,7 @@ export default function ScanPage() {
       const { language, readingLevel } = getSettings();
       const { runId, proposal } = await scanLetter(image, language, readingLevel);
 
-      sessionStorage.setItem(PENDING_KEY, JSON.stringify({ runId, proposal }));
+      savePending({ runId, proposal });
       setPhase({ kind: "done", sender: proposal.sender });
       router.push("/approve");
     } catch (error) {
@@ -73,6 +79,9 @@ export default function ScanPage() {
   return (
     <main aria-busy={busy}>
       <h1>Scan a letter</h1>
+      <Suspense fallback={null}>
+        <CancelledNotice hidden={phase.kind !== "idle"} />
+      </Suspense>
       <p>Take a clear photo of the whole letter, in good light.</p>
 
       {showButton && <ScanButton busy={busy} onFile={handleFile} />}
