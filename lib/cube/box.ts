@@ -133,6 +133,8 @@ export function createBox(opts: {
       try {
         return xor8(movesToBytes(m), await keys.mask(position));
       } catch {
+        // An unreadable root almost always means IndexedDB still holds rows from an older format.
+        if (position === 0) throw new CorruptCubeError("Old local data from a previous version, clear site data for localhost", 0);
         throw new CorruptCubeError("Unreadable cube", position);
       }
     }

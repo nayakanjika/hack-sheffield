@@ -1,8 +1,10 @@
 // Browser side of Solana sync. Talks only to our own /api routes; never sees the payer key.
 // Unsynced rows are always the tail of the log (sync runs in seq order, one batch at a time),
 // so local row i (in seq order) is entry i on chain.
-// Offline queue: if Play can't reach the server (no internet, or Solana down), the rows stay
-// unsynced and Play retries by itself (on the browser's "online" event and every retryMs).
+// Offline queue: if Play can't reach the server (no internet), the rows stay unsynced and Play
+// retries by itself (on the browser's "online" event and every retryMs). If the server answers
+// with a Solana problem (5xx: timed out, low SOL), Play rejects with its message so the UI can
+// show it, and still retries in the background.
 import type { CubeLog } from "../db";
 import { bytesToHex } from "./codec";
 import type { BoxInfoResponse, BoxRestoreResponse, BoxSyncResponse } from "../solana/types";
@@ -26,9 +28,14 @@ async function json<T>(res: Response): Promise<T> {
   return body as T;
 }
 
-/** Worth waiting and retrying: no connection (fetch throws TypeError) or the server/Solana is down. */
-function isTemporary(e: unknown): boolean {
-  return e instanceof TypeError || (e instanceof HttpError && e.status >= 500);
+/** Can't reach our server at all (fetch throws TypeError): wait quietly. */
+function isUnreachable(e: unknown): boolean {
+  return e instanceof TypeError;
+}
+
+/** Our server answered but Solana failed (timed out, low SOL, RPC down): worth retrying later. */
+function isSolanaDown(e: unknown): boolean {
+  return e instanceof HttpError && e.status >= 500;
 }
 
 function isOffline(): boolean {
@@ -81,7 +88,7 @@ export function createSyncer(opts: {
         await log.markSynced(done);
       }
     } catch (e) {
-      if (!isTemporary(e)) {
+      if (!isUnreachable(e) && !isSolanaDown(e)) {
         // A real error: stop retrying (so `queued` never claims a retry that won't happen) and report it.
         queued = false;
         if (timer) clearTimeout(timer);
@@ -93,6 +100,7 @@ export function createSyncer(opts: {
         timer = null;
         if (queued) flushSync().catch((err) => console.warn("Background sync failed:", err));
       }, retryMs);
+      if (isSolanaDown(e)) throw e; // the UI shows the server's message; the retry still runs
       return { signature: signatures.at(-1) ?? null, signatures, queued: true };
     }
     queued = false;

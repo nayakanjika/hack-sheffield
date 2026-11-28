@@ -3,7 +3,7 @@
 // Goes through the real route handlers (no Next server needed).
 import "fake-indexeddb/auto";
 import { existsSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { GET as restoreGET } from "../../app/api/restore/route";
 import { GET as syncGET, POST as syncPOST } from "../../app/api/sync/route";
 import { createBox } from "../cube/box";
@@ -13,6 +13,20 @@ import { createLocalSolver } from "../cube/solver";
 import { createSyncer } from "../cube/sync";
 import { openCubeLog } from "../db";
 import { fixtureLetters } from "../fixtures";
+
+// Any WebSocket (e.g. a signature subscription) fails the test: the sync path must be plain HTTP,
+// because WebSockets don't connect on some networks. Set before web3.js loads (it picks
+// globalThis.WebSocket at import time).
+const sockets = vi.hoisted(() => {
+  const opened: string[] = [];
+  globalThis.WebSocket = class {
+    constructor(url: string) {
+      opened.push(url);
+      throw new Error(`WebSocket opened: ${url}`);
+    }
+  } as unknown as typeof WebSocket;
+  return opened;
+});
 
 const run = process.env.SOLANA_IT === "1";
 if (run && existsSync(".env.local")) process.loadEnvFile(".env.local");
@@ -45,6 +59,7 @@ describe.runIf(run)("devnet", () => {
     console.log(`last: https://explorer.solana.com/tx/${signature}?cluster=devnet`);
     expect(signature).toBeTruthy();
     expect(status.unsyncedCount).toBe(0);
+    expect(sockets).toEqual([]);
 
     const pair = await keyToScrambles(key, solver);
     console.log(`scrambles: ${pair[0]}  |  ${pair[1]}`);

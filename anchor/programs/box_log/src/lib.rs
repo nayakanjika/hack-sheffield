@@ -6,8 +6,8 @@
 // instruction names, argument order and account layout in step with app/api/sync.
 use anchor_lang::prelude::*;
 
-// Solana Playground fills this in on `build`.
-declare_id!("11111111111111111111111111111111");
+// The deployed program on devnet (Solana Playground sets this on `build`; keep the repo in step).
+declare_id!("2fcTBQbRMurzeYLBgB7yLk4YFLLzNSLUsabrpWGoyuzo");
 
 #[program]
 pub mod box_log {
