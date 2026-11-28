@@ -1,0 +1,72 @@
+<pasted_content id="2ab7">
+Add a carer login. A carer is someone (family member, support worker) linked to a user. They see what's important — what's due and what's urgent — but never the user's personal details.
+
+## Roles and login
+- Add a `role: "user" | "carer"` to accounts. The login page gets a "Log in as carer" option (a toggle or tab).
+- Linking: in the User page, the user can generate a 6-digit invite code. A carer enters it once to link to that user. The user can see their linked carers and revoke access at any time.
+- Use mock auth for now (one seeded user and one seeded carer), but structure it so a real auth provider can be dropped in.
+
+## What a carer can see
+Make a separate `CarerItem` type and build it on the server/API side with an explicit allow-list. Never fetch the full item and hide fields in the UI.
+- Category (with its colour)
+- Deadline, plus the "soon" and overdue states
+- Urgent / emergency flag
+- Status (to do / done)
+- A short carer-safe summary, e.g. "Bill due" or "Appointment"
+
+The carer never sees:
+- The full description, the summary words or any scanned documents
+- Names, addresses, phone numbers, account or reference numbers, or money amounts
+- Voice recordings
+
+Add an optional `carerSummary` field that the user can edit. If it's empty, fall back to a generic label from the category (e.g. "Money task").
+
+## User controls
+- Each item has a "Share with carer" switch (on by default for urgent items, off otherwise).
+- Show a small "Visible to carer" eye icon on shared cards.
+
+## Carer view
+- Same layout and Rubik's/Megaminx colour scheme, with a "Carer view — [user's first name]" banner at the top.
+- No Scan or Hold to Talk buttons. The view is read-only.
+- An Emergency section is pinned at the top. Below it, an "Upcoming this week" list, then the category sidebar with counts.
+- The card modal shows only the carer-safe fields.
+- The nav pill becomes "Carer" | "Out" (no Backend).
+- Accessibility settings still work.
+
+## Security
+- Check the role and the user–carer link on every carer API route. Return 403 otherwise.
+- Add a test proving that a carer API response never contains the description, the summaryWords or any field outside the allow-list.
+- Log carer access (who and when), so the user can see "last viewed by carer".
+
+Put this in new components (CarerLogin, CarerDashboard, CarerItemModal, LinkedCarers). Seed the mock data so the carer view shows an emergency and a few upcoming items. Run it, run the tests, and make sure it builds with no errors.
+</pasted_content id="2ab7">
+
+---
+
+<task-notification>
+<task-id>bdhxt3q3z</task-id>
+<tool-use-id>toolu_01Lv1PYUynos9dAQjVpEjver</tool-use-id>
+<output-file>C:\Users\nayak\AppData\Local\Temp\claude\a9ea786fc566fc34\e28418fd-fcf3-4ae9-a33f-cebbc7f4d577\tasks\bdhxt3q3z.output</output-file>
+<status>failed</status>
+<summary>Background command "Start the dev server in the background" failed with exit code 127</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>bzi35gt8r</task-id>
+<tool-use-id>toolu_01VgECrv9j9RUW7Z3rPHxMgg</tool-use-id>
+<output-file>C:\Users\nayak\AppData\Local\Temp\claude\a9ea786fc566fc34\e28418fd-fcf3-4ae9-a33f-cebbc7f4d577\tasks\bzi35gt8r.output</output-file>
+<status>failed</status>
+<summary>Background command "Restart the dev server in the background" failed with exit code 127</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>bwsxax0ri</task-id>
+<tool-use-id>toolu_017W3L5gLHiETRBUbCfFS97N</tool-use-id>
+<output-file>C:\Users\nayak\AppData\Local\Temp\claude\a9ea786fc566fc34\e28418fd-fcf3-4ae9-a33f-cebbc7f4d577\tasks\bwsxax0ri.output</output-file>
+<status>failed</status>
+<summary>Background command "Restart the dev server in the background" failed with exit code 127</summary>
+</task-notification>
