@@ -47,9 +47,13 @@ describe.runIf(run)("devnet", () => {
     const box = createBox({ key, log, solver });
     const syncer = createSyncer({ log, boxHash: box.keys.then((k) => k.boxHash), fetch: routes });
 
+    // Three letters (~230 entries): past the ~150 where the old program ran out of heap.
     const [money, housing] = (await box.loadTree()).children;
     const { nodeId } = await box.fileLetter(fixtureLetters[0], money.id);
     await box.applyChange(nodeId, { type: "move", parentId: housing.id });
+    await box.fileLetter(fixtureLetters[1], housing.id);
+    await box.fileLetter(fixtureLetters[2], money.id);
+    expect(await log.count()).toBeGreaterThan(200);
 
     const t = performance.now();
     const { signature } = await syncer.flushSync();
