@@ -33,6 +33,18 @@ export interface BoxRestoreResponse {
   entries: BoxEntry[];
 }
 
+const CLUSTER = process.env.NEXT_PUBLIC_SOLANA_CLUSTER || "devnet";
+
+/** Solana explorer link for one sync transaction (from flushSync's signatures). */
+export function explorerTxUrl(signature: string): string {
+  return `https://explorer.solana.com/tx/${signature}?cluster=${CLUSTER}`;
+}
+
+/** Solana explorer link for a box account (syncStatus().boxAddress). */
+export function explorerAddressUrl(address: string): string {
+  return `https://explorer.solana.com/address/${address}?cluster=${CLUSTER}`;
+}
+
 export const MAX_SYNC_ENTRIES = 200;
 export const MOVES_PATTERN = /^[UDFRLB2' ]{0,255}$/;
 export const BOX_HASH_PATTERN = /^[0-9a-f]{64}$/;

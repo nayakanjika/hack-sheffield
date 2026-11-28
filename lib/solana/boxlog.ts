@@ -1,4 +1,6 @@
 // SERVER ONLY (uses SOLANA_PAYER_SECRET). Talks to the box_log program on devnet.
+// The "server-only" import makes the build fail if browser code ever imports this file.
+import "server-only";
 // Instructions are built by hand: Anchor discriminator (sha256("global:<name>")[0..8]) + Borsh args.
 // Layout must match anchor/programs/box_log/src/lib.rs.
 import { createHash } from "node:crypto";

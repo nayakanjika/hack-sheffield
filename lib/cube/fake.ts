@@ -5,8 +5,11 @@ import { fixtureLetters } from "../fixtures";
 import { drawerLabel } from "../modes";
 import type { DrawerKey, LetterRecord } from "../types";
 import { bytesToHex } from "./codec";
+import { demoLetters } from "./demo";
 import { movesToBytes } from "./moves";
-import type { Change, Entry, FileStatus, Role, SyncStatus, TreeNode } from "./types";
+import type { Change, Entry, FileStatus, FlushResult, Role, SyncStatus, TreeNode } from "./types";
+
+export { explorerAddressUrl, explorerTxUrl } from "../solana/types";
 
 type FakeNode = {
   id: number;
@@ -90,7 +93,7 @@ function twist(position: number): Entry {
     writeNew(folder, true);
     folders.set(key, folder.id);
   }
-  for (const record of fixtureLetters) {
+  for (const record of demoLetters(fixtureLetters.length)) {
     writeNew(allocate("file", record.sender, folders.get(record.drawer)!, record), true);
   }
   lastSignature = "FakeSig1111111111111111111111111111111111111111111111111111111111111111111111111111111";
@@ -180,14 +183,31 @@ export async function applyChange(nodeId: number, change: Change): Promise<{ ent
   return { entries };
 }
 
-/** "Play": pretend to send every pending row to Solana. */
-export async function flushSync(): Promise<{ signature: string | null }> {
+let queued = false;
+if (typeof window !== "undefined") {
+  window.addEventListener("online", () => {
+    if (queued) flushSync();
+  });
+}
+
+function fakeSignature(): string {
+  return "FakeSig" + randomMoves(30).replace(/[ '2]/g, "").padEnd(81, "x");
+}
+
+/** "Play": pretend to send every pending row to Solana (about 12 rows per transaction, like the real one). */
+export async function flushSync(): Promise<FlushResult> {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    queued = true; // waits; the "online" listener above retries
+    return { signature: null, signatures: [], queued: true };
+  }
+  queued = false;
   const pending = log.filter((e) => !e.synced);
-  if (!pending.length) return { signature: null };
+  if (!pending.length) return { signature: null, signatures: [], queued: false };
   for (const e of pending) e.synced = true;
-  lastSignature = "FakeSig" + randomMoves(30).replace(/[ '2]/g, "").padEnd(81, "x");
+  const signatures = Array.from({ length: Math.ceil(pending.length / 12) }, fakeSignature);
+  lastSignature = signatures.at(-1)!;
   emit(pending.map((e) => ({ ...e })));
-  return { signature: lastSignature };
+  return { signature: lastSignature, signatures, queued: false };
 }
 
 export async function cubeMoves(position: number): Promise<string[]> {
@@ -216,6 +236,7 @@ export async function syncStatus(): Promise<SyncStatus> {
     boxAddress: "FakeBox11111111111111111111111111111111111",
     lastSignature,
     unsyncedCount: log.filter((e) => !e.synced).length,
+    queued,
   };
 }
 
