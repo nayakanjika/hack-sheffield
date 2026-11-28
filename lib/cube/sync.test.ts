@@ -6,7 +6,7 @@ import { openCubeLog } from "../db";
 import { fixtureLetters } from "../fixtures";
 import type { BoxEntry } from "../solana/types";
 import { createBox, seedCubeCount } from "./box";
-import { restoreBox } from "./restore";
+import { BadScramblesError, openBackup, restoreBox } from "./restore";
 import { keyToScrambles } from "./scrambles";
 import { createLocalSolver } from "./solver";
 import { createSyncer } from "./sync";
@@ -193,6 +193,25 @@ describe("restore", () => {
     await expect(restoreBox({ scrambles: pair, ...opts })).rejects.toThrow(/Press Play/); // without knowing the seed size
     const { tree } = await restoreBox({ scrambles: pair, ...opts, seedCubes: seedCubeCount(demo) });
     expect(tree).toEqual(await a.box.loadTree());
+  }, 120_000);
+
+  it("a carer opens someone's backup in memory without touching their own box", async () => {
+    const chain = fakeChain();
+    const a = browser(chain);
+    const [money] = (await a.box.loadTree()).children;
+    await a.box.fileLetter(fixtureLetters[2], money.id);
+    await a.syncer.flushSync();
+    const pair = await keyToScrambles(a.key, solver);
+
+    const carer = browser(chain);
+    await carer.box.createFolder("Carer's own", 0);
+    const before = await carer.log.all();
+    expect(await openBackup({ scrambles: pair, solver, fetch: chain.fetch })).toEqual(await a.box.loadTree());
+    expect(await carer.log.all()).toEqual(before);
+
+    const nobody = await keyToScrambles(crypto.getRandomValues(new Uint8Array(16)), solver);
+    await expect(openBackup({ scrambles: nobody, solver, fetch: chain.fetch })).rejects.toBeInstanceOf(BadScramblesError);
+    await expect(openBackup({ scrambles: ["R U X", "F"], solver, fetch: chain.fetch })).rejects.toBeInstanceOf(BadScramblesError);
   }, 120_000);
 
   it("refuses to overwrite unsynced work, and says when there's no box", async () => {

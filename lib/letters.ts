@@ -1,9 +1,9 @@
 // The ONE place the UI talks to Person 3's cube database. Screens import from here, never lib/cube.
-// Uses lib/cube/fake.ts (in memory, resets on reload) until the real lib/cube has applyChange and
-// flushSync; then change the import below to "@/lib/cube". Same signatures either way.
+// Uses the real lib/cube (IndexedDB + Solana). For the in-memory fake, change the import below to
+// "@/lib/cube/fake". Same signatures either way.
 
 import Cube from "cubejs";
-import * as cube from "@/lib/cube/fake";
+import * as cube from "@/lib/cube";
 import { applyMoves } from "@/lib/cube/moves";
 import type { TreeNode } from "@/lib/cube/types";
 import { drawerLabel } from "@/lib/modes";

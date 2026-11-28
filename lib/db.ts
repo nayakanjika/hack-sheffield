@@ -95,3 +95,68 @@ export function openCubeLog(name = "cubicle"): CubeLog {
     },
   };
 }
+
+/**
+ * The same log held in memory only (nothing on disk). Used to open someone else's backup on a
+ * carer's browser, and to check a download before a restore replaces the real log.
+ */
+export function openMemoryLog(): CubeLog {
+  let rows: Row[] = [];
+  let nextSeq = 1;
+  const listeners = new Set<(entries: Entry[]) => void>();
+  const emit = (entries: Entry[]) => {
+    if (entries.length) for (const cb of listeners) cb(entries);
+  };
+  const add = (list: { position: number; moves: string }[], synced: 0 | 1) => {
+    const added = list.map((r) => ({ seq: nextSeq++, position: r.position, moves: r.moves, synced }));
+    rows.push(...added);
+    return added.map(toEntry);
+  };
+
+  return {
+    async append(list) {
+      const entries = add(list, 0);
+      emit(entries);
+      return entries;
+    },
+    async markSynced(seqs) {
+      const wanted = new Set(seqs);
+      const found = rows.filter((r) => wanted.has(r.seq) && r.synced === 0);
+      for (const r of found) r.synced = 1;
+      const entries = found.map(toEntry);
+      emit(entries);
+      return entries;
+    },
+    async all() {
+      return rows.map(toEntry);
+    },
+    async since(seq) {
+      return rows.filter((r) => r.seq > seq).map(toEntry);
+    },
+    async forPosition(position) {
+      return rows.filter((r) => r.position === position).map(toEntry);
+    },
+    async unsynced() {
+      return rows.filter((r) => r.synced === 0).map(toEntry);
+    },
+    async maxPosition() {
+      return rows.reduce((max, r) => Math.max(max, r.position), -1);
+    },
+    async count() {
+      return rows.length;
+    },
+    async clear() {
+      rows = [];
+    },
+    async replaceWithSynced(list) {
+      rows = [];
+      const entries = add(list, 1);
+      emit(entries);
+      return entries;
+    },
+    onEntries(callback) {
+      listeners.add(callback);
+      return () => listeners.delete(callback);
+    },
+  };
+}
