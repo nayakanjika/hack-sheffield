@@ -1,3 +1,7 @@
+/* Tailwind theme + utilities, without Preflight so it doesn't reset our styles below. */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
 :root {
   /* Colours (all text pairs meet at least 4.5:1 contrast) */
   --colour-bg: #ffffff;

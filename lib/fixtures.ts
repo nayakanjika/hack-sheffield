@@ -1,176 +1,156 @@
-// TEMPORARY stand-in, owned by Person 2, replace when theirs lands
+// Fake data so everyone can build before the real pipeline exists.
+// All senders, names and reference numbers are made up.
+import type { LetterRecord, Proposal } from "./types";
 
-import type { LetterRecord, Proposal } from "@/lib/types";
-
-export const fixtures: LetterRecord[] = [
+export const fixtureLetters: LetterRecord[] = [
   {
-    id: "3f9a1c07b2e4d856",
-    createdAt: "2026-11-20T09:14:00.000Z",
-    sender: "Sheffield City Council",
-    letterType: "council_tax_bill",
-    drawer: "money",
-    deadline: "2026-12-15",
-    language: "en",
+    id: "a1b2c3d4e5f60718",
+    createdAt: "2026-11-20T10:15:00.000Z",
+    sender: "Riverside City Council",
+    letterType: "Council tax reminder",
     summary:
-      "This is your Council Tax bill for the rest of the year. You owe £1,284.60 for Band B, paid in monthly instalments of £128.46. The first payment is due on 15 December. You may get a 25% discount if you live alone.",
+      "You owe £186.40 in council tax. You missed your November payment. Pay by 7 December to keep paying monthly. If you don't, you may have to pay the whole year's bill at once.",
     todos: [
-      { text: "Pay the first instalment of £128.46", due: "2026-12-15" },
-      { text: "Apply for the single person discount if you live alone", due: null },
-      { text: "Set up a Direct Debit so you don't miss payments", due: null },
-    ],
-    forms: ["Single Person Discount application", "Direct Debit mandate"],
-    flags: [
-      {
-        severity: "warning",
-        text: "If you miss a payment, you could be asked to pay the whole year's amount at once.",
-        quote:
-          "If you fail to pay an instalment, you may lose the right to pay by instalments and the full balance will become due.",
-        uncertain: false,
-      },
-    ],
-  },
-  {
-    id: "a17d4e9c03b85f21",
-    createdAt: "2026-11-21T15:42:00.000Z",
-    sender: "Royal Hallamshire Hospital",
-    letterType: "nhs_appointment",
-    drawer: "health",
-    deadline: "2026-12-03",
-    language: "en",
-    summary:
-      "You have an outpatient appointment at the Royal Hallamshire Hospital, Clinic F, on 3 December at 10:30am. Please bring a list of your current medicines. If you cannot come, phone the booking team to change the date.",
-    todos: [
-      { text: "Go to Clinic F at 10:30am", due: "2026-12-03" },
-      { text: "Bring a list of your current medicines", due: "2026-12-03" },
+      { text: "Pay £186.40 council tax", due: "2026-12-07", quote: "Please pay £186.40 by 7 December 2026." },
+      { text: "Call the council if you can't pay", due: null, quote: "If you are having difficulty paying, contact us on the number above." },
     ],
     forms: [],
     flags: [
       {
-        severity: "info",
-        text: "If you miss this appointment without telling them, you may be sent back to your GP.",
-        quote:
-          "Patients who do not attend without notice may be discharged back to the care of their GP.",
-        uncertain: false,
+        kind: "warning",
+        text: "If you miss this date, you may lose the right to pay in monthly amounts.",
+        quote: "If payment is not received you will lose the right to pay by instalments.",
       },
     ],
+    drawer: "money",
+    deadline: "2026-12-07",
+    language: "en",
+    readingLevel: "simple",
   },
   {
-    id: "5c2e8b0f9d1a7346",
-    createdAt: "2026-11-22T08:05:00.000Z",
-    sender: "Barclays Bank UK",
-    letterType: "overdraft_notice",
-    drawer: "money",
-    deadline: "2026-12-06",
-    language: "en",
+    id: "0f1e2d3c4b5a6978",
+    createdAt: "2026-11-18T08:40:00.000Z",
+    sender: "Northgate Housing Association",
+    letterType: "Rent increase notice",
     summary:
-      "Your current account has gone £212.37 past its arranged overdraft limit. The bank says you must bring the account back within the limit. If you are struggling, they offer free help and may be able to agree a payment plan.",
+      "Your rent is going up from £104.50 to £109.20 a week. The new rent starts on 5 January. You don't need to reply. If you get Universal Credit, tell them about the new amount.",
     todos: [
-      { text: "Pay money in to bring the account back within its limit", due: "2026-12-06" },
-      { text: "Phone the bank's financial support team if you can't pay", due: null },
+      { text: "Tell Universal Credit about your new rent", due: "2027-01-05", quote: "Please update any benefit claims with your new rent." },
     ],
-    forms: ["Income and expenditure form"],
+    forms: [],
     flags: [
       {
-        severity: "warning",
-        text: "The bank may stop your card payments and could close the account.",
-        quote:
-          "If the account is not brought within its limit, we may return payments unpaid and take steps to close your account.",
-        uncertain: false,
+        kind: "info",
+        text: "The new rent starts on 5 January.",
+        quote: "Your new weekly rent of £109.20 will apply from 5 January.",
+      },
+    ],
+    drawer: "housing",
+    deadline: "2027-01-05",
+    language: "en",
+    readingLevel: "simple",
+  },
+  {
+    id: "9a8b7c6d5e4f3021",
+    createdAt: "2026-11-22T14:05:00.000Z",
+    sender: "Valley General Hospital",
+    letterType: "Appointment letter",
+    summary:
+      "You have an eye clinic appointment on 15 December at 10:30. Go to Outpatients B, Level 2. Bring your glasses and a list of your medicines. Don't drive there, because they may put drops in your eyes.",
+    todos: [
+      { text: "Go to eye clinic appointment", due: "2026-12-15", quote: "Appointment: Monday 15 December 2026, 10:30am, Outpatients B, Level 2." },
+      { text: "Bring your glasses and a list of your medicines", due: "2026-12-15", quote: "Please bring your glasses and a list of current medication." },
+    ],
+    forms: [
+      { name: "Health questionnaire", action: "fill", due: "2026-12-15", quote: "Please complete the enclosed questionnaire and bring it with you." },
+    ],
+    flags: [
+      {
+        kind: "warning",
+        text: "Don't drive to the appointment. Your eyes may be blurry afterwards.",
+        quote: "You should not drive to this appointment as drops may affect your vision.",
+      },
+    ],
+    drawer: "health",
+    deadline: "2026-12-15",
+    language: "en",
+    readingLevel: "simple",
+  },
+  {
+    id: "1122334455667788",
+    createdAt: "2026-11-25T09:00:00.000Z",
+    sender: "ParkSafe Enforcement Ltd",
+    letterType: "Parking charge notice",
+    summary:
+      "A company says you parked too long at Market Street car park on 3 November. They want £60, or £100 after 14 days. You can appeal. This is a private company, not the police.",
+    todos: [
+      { text: "Decide whether to pay or appeal", due: "2026-12-09", quote: "The charge is reduced to £60 if paid within 14 days." },
+    ],
+    forms: [
+      { name: "Appeal form", action: "fill-and-sign", due: "2026-12-23", quote: "To appeal, complete and sign the form overleaf within 28 days." },
+    ],
+    flags: [
+      {
+        kind: "warning",
+        text: "The amount goes up from £60 to £100 after 14 days.",
+        quote: "The charge is reduced to £60 if paid within 14 days.",
       },
       {
-        severity: "warning",
-        text: "There might be an extra charge, but the letter is not clear how much it is.",
-        quote: "Further charges may apply in line with your account terms.",
+        kind: "warning",
+        text: "The letter may mean court action if you ignore it.",
+        quote: "Failure to pay may result in further recovery action.",
         uncertain: true,
       },
     ],
-  },
-  {
-    id: "e84b6d21f0c93a7e",
-    createdAt: "2026-11-23T18:30:00.000Z",
-    sender: "Kowalski Lettings",
-    letterType: "rent_increase",
-    drawer: "housing",
-    deadline: "2027-01-01",
-    language: "pl",
-    summary:
-      "Your landlord wants to raise your rent from £725 to £790 a month from 1 January. The letter uses a Section 13 notice. If you think the new rent is too high, you can challenge it at a tribunal before the new rent starts.",
-    todos: [
-      { text: "Decide whether you agree to the new rent of £790", due: null },
-      { text: "Apply to the tribunal if you want to challenge it", due: "2027-01-01" },
-      { text: "Update your standing order if you accept", due: "2027-01-01" },
-    ],
-    forms: ["Form 6 – application to First-tier Tribunal"],
-    flags: [
-      {
-        severity: "warning",
-        text: "If you do nothing before 1 January, the new rent will apply automatically.",
-        quote:
-          "Od 1 stycznia 2027 r. czynsz wyniesie 790 GBP miesięcznie, chyba że najemca złoży wniosek do trybunału.",
-        uncertain: false,
-      },
-    ],
-  },
-  {
-    id: "0b7f3a95c6e2d418",
-    createdAt: "2026-11-24T11:11:00.000Z",
-    sender: "Octopus Energy",
-    letterType: "energy_auto_renewal",
-    drawer: "other",
-    deadline: null,
-    language: "en",
-    summary:
-      "Your fixed energy tariff is ending. Unless you choose a new deal, you will be moved to the standard variable tariff, which may cost more. You can switch tariff or supplier at any time without an exit fee.",
-    todos: [
-      { text: "Compare tariffs and pick a new deal", due: null },
-      { text: "Send a meter reading", due: null },
-    ],
-    forms: [],
-    flags: [
-      {
-        severity: "info",
-        text: "Your bills might go up when you move to the standard tariff.",
-        quote:
-          "If you do not choose a new tariff, we will move you to our Flexible Octopus tariff.",
-        uncertain: false,
-      },
-    ],
-  },
-  {
-    id: "9d4c1e7a2b6f0853",
-    createdAt: "2026-11-25T13:47:00.000Z",
-    sender: "County Court Business Centre",
-    letterType: "county_court_claim",
     drawer: "legal",
     deadline: "2026-12-09",
     language: "en",
+    readingLevel: "simple",
+  },
+  {
+    id: "deadbeefcafe0042",
+    createdAt: "2026-11-10T16:20:00.000Z",
+    sender: "Brightwater Energy",
+    letterType: "Annual energy statement",
     summary:
-      "A company says you owe them £640 and has started a court claim. You have 14 days to reply. You can pay, agree you owe part of it, or say you don't owe it. Free debt advice is available.",
+      "This is your yearly energy statement. You used about £1,240 of gas and electricity this year. You may save money on a different tariff. You don't need to do anything.",
+    todos: [],
+    forms: [],
+    flags: [],
+    drawer: "money",
+    deadline: null,
+    language: "en",
+    readingLevel: "standard",
+  },
+  {
+    id: "5566778899aabbcc",
+    createdAt: "2026-11-26T11:45:00.000Z",
+    sender: "Electoral Registration Office",
+    letterType: "Household enquiry form",
+    summary:
+      "The council needs to check who lives at your address and can vote. Check the names on the form. Sign and send it back by 12 December, or do it online.",
     todos: [
-      { text: "Fill in and send the response pack", due: "2026-12-09" },
-      { text: "Get free debt advice, for example from Citizens Advice", due: null },
+      { text: "Check the names on the form", due: "2026-12-12", quote: "Please check the details below are correct." },
     ],
-    forms: ["Response pack (N9)", "Admission form (N9A)", "Defence form (N9B)"],
+    forms: [
+      { name: "Household enquiry form", action: "sign", due: "2026-12-12", quote: "Sign and return this form by 12 December 2026." },
+    ],
     flags: [
       {
-        severity: "warning",
-        text: "If you don't reply in time, the court can make a judgment against you, which can affect your credit rating.",
-        quote:
-          "If you do not respond within 14 days, the claimant may ask the court to enter judgment against you.",
-        uncertain: false,
-      },
-      {
-        severity: "info",
-        text: "The extra court fees might be added to the amount, but this is not fully clear.",
-        quote: "Court fee and legal representative's costs are shown overleaf.",
-        uncertain: true,
+        kind: "warning",
+        text: "You can be fined if you don't reply.",
+        quote: "If you do not respond you may be fined £1,000.",
       },
     ],
+    drawer: "other",
+    deadline: "2026-12-12",
+    language: "en",
+    readingLevel: "simple",
   },
 ];
 
-export function fakeProposal(): Proposal {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { id, createdAt, ...proposal } = fixtures[0];
-  return structuredClone(proposal);
-}
+/** What /api/scan returns until the Mastra workflow is wired in. */
+export const fixtureProposal: Proposal = (() => {
+  const { id: _id, createdAt: _createdAt, ...proposal } = fixtureLetters[0];
+  return proposal;
+})();
