@@ -1,9 +1,20 @@
-// STUB. Owner: Person 3 (Solana restore). Hosted by Person 2.
+// Owner: Person 3 (Chris). Reads a box's whole cube log back from Solana.
 import { NextResponse } from "next/server";
-import type { ApiError, RestoreResponse } from "@/lib/types";
+import { readBox } from "@/lib/solana/boxlog";
+import { BOX_HASH_PATTERN, type BoxRestoreResponse } from "@/lib/solana/types";
+import type { ApiError } from "@/lib/types";
 
 export async function GET(req: Request) {
-  const boxId = new URL(req.url).searchParams.get("boxId");
-  if (!boxId) return NextResponse.json<ApiError>({ error: "Missing ?boxId=" }, { status: 400 });
-  return NextResponse.json<RestoreResponse>({ letters: [] });
+  const boxHash = new URL(req.url).searchParams.get("boxHash") ?? "";
+  if (!BOX_HASH_PATTERN.test(boxHash)) {
+    return NextResponse.json<ApiError>({ error: "Missing ?boxHash= (64 hex)" }, { status: 400 });
+  }
+  try {
+    const { address, log } = await readBox(Buffer.from(boxHash, "hex"));
+    if (!log) return NextResponse.json<ApiError>({ error: "No box on Solana for this key" }, { status: 404 });
+    return NextResponse.json<BoxRestoreResponse>({ boxAddress: address.toBase58(), entries: log.entries });
+  } catch (e) {
+    console.error("restore failed", e);
+    return NextResponse.json<ApiError>({ error: "Couldn't read from Solana." }, { status: 502 });
+  }
 }

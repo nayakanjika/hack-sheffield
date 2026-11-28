@@ -10,6 +10,7 @@ import {
   decodeName,
   decodeStatus,
   decryptRecord,
+  encodeHeader,
   encodeName,
   encryptRecord,
   fromCubes,
@@ -19,10 +20,12 @@ import {
   NAME_CUBES,
   type NodeRun,
   runLength,
+  toCubes,
 } from "./format";
+import { bytesToHex, bytesToU64, encodeU64 } from "./codec";
 import { deriveKeys, xor8 } from "./keys";
-import { bytesToMoves, movesToBytes, type Solver } from "./moves";
-import type { Entry, Role, TreeNode } from "./types";
+import { bytesToMoves, movesForChange, movesToBytes, type Solver } from "./moves";
+import type { Change, Entry, Role, TreeNode } from "./types";
 
 export class WrongKeyError extends Error {
   constructor() {
@@ -42,6 +45,8 @@ export class CorruptCubeError extends Error {
 }
 
 const SEED_FOLDERS: DrawerKey[] = ["money", "housing", "health", "legal", "other"];
+/** Cubes written when a new box is seeded: root (3) + five folders (6 each). */
+export const SEED_CUBES = 3 + SEED_FOLDERS.length * (2 + NAME_CUBES);
 
 /** A node as laid out in cubes, before decrypting. */
 export interface LaidOutNode {
@@ -206,9 +211,95 @@ export function createBox(opts: { key: Uint8Array; log: CubeLog; solver: Solver 
     });
   }
 
+  /** Moves that turn one cube from its current plain bytes into new ones, or null if nothing changes. */
+  async function rewrite(position: number, from: Uint8Array, to: Uint8Array) {
+    if (from.every((b, i) => b === to[i])) return null;
+    const mask = await (await keysP).mask(position);
+    const state = (bytes: Uint8Array) => encodeU64(bytesToU64(xor8(bytes, mask)));
+    return { position, moves: await movesForChange(state(from), state(to), solver) };
+  }
+
+  function applyChange(nodeId: number, change: Change): Promise<{ entries: Entry[] }> {
+    return exclusive(async () => {
+      const nodes = await layout();
+      const node = nodes.find((n) => n.id === nodeId);
+      if (!node || node.header.deleted) throw new Error(`No node ${nodeId}`);
+      const cube = (role: Role, i = 0) => node.cubes.filter((c) => c.role === role)[i];
+      const header = cube("header");
+      const changes: { position: number; from: Uint8Array; to: Uint8Array }[] = [];
+      const setHeader = (h: Header) => changes.push({ position: header.position, from: header.bytes, to: encodeHeader(h) });
+
+      switch (change.type) {
+        case "move": {
+          if (nodeId === 0) throw new Error("Can't move the root");
+          await liveFolder(nodes, change.parentId);
+          // Walk up from the new parent: reaching this node would make a loop.
+          for (let p = change.parentId; p !== 0; p = nodes.find((n) => n.id === p)!.header.parentId) {
+            if (p === nodeId) throw new Error("Can't move a folder into itself");
+          }
+          setHeader({ ...node.header, parentId: change.parentId }); // header cube only
+          break;
+        }
+        case "rename": {
+          if (nodeId === 0 || node.header.kind !== "folder") throw new Error("Only folders can be renamed");
+          const data = encodeName(change.name);
+          toCubes(data, NAME_CUBES).forEach((to, i) => {
+            const c = cube("data", i);
+            changes.push({ position: c.position, from: c.bytes, to });
+          });
+          const sum = cube("checksum");
+          changes.push({ position: sum.position, from: sum.bytes, to: await checksum(data) });
+          setHeader({ ...node.header, dataLength: data.length });
+          break;
+        }
+        case "todo":
+        case "read":
+        case "archive": {
+          if (node.header.kind !== "file") throw new Error("Only letters have a status");
+          const status = cube("status");
+          const to = status.bytes.slice();
+          if (change.type === "read") to[0] |= 1;
+          else if (change.type === "archive") to[0] |= 2;
+          else {
+            const data = fromCubes(node.cubes.filter((c) => c.role === "data").map((c) => c.bytes), node.header.dataLength);
+            const record = await decryptRecord(data, (await keysP).encKey);
+            if (!Number.isInteger(change.index) || change.index < 0 || change.index >= record.todos.length) {
+              throw new RangeError(`No to-do ${change.index}`);
+            }
+            const byte = 1 + (change.index >> 3);
+            const bit = 1 << (change.index & 7);
+            to[byte] = change.done ? to[byte] | bit : to[byte] & ~bit;
+          }
+          changes.push({ position: status.position, from: status.bytes, to });
+          break;
+        }
+        case "delete":
+          if (nodeId === 0) throw new Error("Can't delete the root");
+          setHeader({ ...node.header, deleted: true });
+          break;
+      }
+
+      const rows = [];
+      for (const c of changes) {
+        const row = await rewrite(c.position, c.from, c.to);
+        if (row) rows.push(row);
+      }
+      return { entries: rows.length ? await log.append(rows) : [] };
+    });
+  }
+
   async function cubeMoves(position: number): Promise<string[]> {
     await ready;
     return (await log.forPosition(position)).map((e) => e.moves);
+  }
+
+  /** Role, owning node and unmasked bytes of one cube. */
+  async function decodeCube(position: number): Promise<{ role: Role; nodeId: number; bytesHex: string }> {
+    for (const n of await layout()) {
+      const c = n.cubes.find((x) => x.position === position);
+      if (c) return { role: c.role, nodeId: n.id, bytesHex: bytesToHex(c.bytes) };
+    }
+    throw new Error(`No cube at position ${position}`);
   }
 
   async function getLog(sinceSeq = 0): Promise<Entry[]> {
@@ -223,6 +314,8 @@ export function createBox(opts: { key: Uint8Array; log: CubeLog; solver: Solver 
     loadTree,
     createFolder,
     fileLetter,
+    applyChange,
+    decodeCube,
     cubeMoves,
     getLog,
     onEntries: log.onEntries,
