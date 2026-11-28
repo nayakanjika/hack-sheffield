@@ -7,15 +7,10 @@ import {
   type Change, type Entry, type TreeNode,
 } from "../../components/wall/data";
 import type { View } from "../../components/wall/types";
+import { theme } from "../../components/wall/theme";
 import type { LetterRecord } from "../../lib/types";
 
 const CubeWall = dynamic(() => import("../../components/wall/CubeWall"), { ssr: false });
-
-const VIEWS: { id: View; label: string }[] = [
-  { id: "user", label: "User" },
-  { id: "backend", label: "Backend" },
-  { id: "outsider", label: "Outsider" },
-];
 
 // Made-up letters for the demo. All senders and details are invented.
 const DEMO_LETTERS: Omit<LetterRecord, "id" | "createdAt">[] = [
@@ -71,34 +66,30 @@ const DEMO_LETTERS: Omit<LetterRecord, "id" | "createdAt">[] = [
   },
 ];
 
-const MESSAGE: CSSProperties = { padding: 40, font: "16px sans-serif", color: "#444441" };
+const MESSAGE: CSSProperties = { padding: 40, fontFamily: theme.font, fontSize: 16, color: theme.textMuted };
+const SHADOW = "0 2px 8px rgba(0, 0, 0, 0.15)";
 const PANEL: CSSProperties = {
-  position: "absolute", left: 16, bottom: 16, background: "#FFFFFF", border: "1px solid #D3D1C7",
-  borderRadius: 10, padding: 12, display: "flex", flexDirection: "column", gap: 6,
-  font: "13px sans-serif", color: "#2C2C2A", maxWidth: 240,
+  background: theme.card, border: `1px solid ${theme.cardBorder}`, borderRadius: 8, padding: 12,
+  display: "flex", flexDirection: "column", gap: 6, fontSize: 13, color: theme.text, width: 240, boxShadow: SHADOW,
 };
 const BUTTON: CSSProperties = {
-  padding: "6px 10px", borderRadius: 8, border: "1px solid #D3D1C7", background: "#FFFFFF",
-  font: "13px sans-serif", color: "#2C2C2A", cursor: "pointer", textAlign: "left",
+  padding: "7px 10px", borderRadius: 6, border: `1px solid ${theme.cardBorder}`, background: theme.card,
+  fontFamily: theme.font, fontSize: 13, color: theme.text, cursor: "pointer", textAlign: "left",
 };
-const ADD_BUTTON: CSSProperties = { ...BUTTON, background: "#1F1E1C", color: "#FFFFFF", border: "none" };
+const ADD_BUTTON: CSSProperties = { ...BUTTON, background: theme.bar.bg, color: theme.bar.text, border: "none", fontWeight: 600 };
+const DEMO_TOGGLE: CSSProperties = {
+  ...BUTTON, background: theme.bar.bg, color: theme.bar.text, border: "none", fontWeight: 600, boxShadow: SHADOW,
+};
 const PLAY_BAR: CSSProperties = {
   position: "absolute", bottom: 16, left: "50%", transform: "translateX(-50%)", maxWidth: "60vw",
-  background: "#FBF1DC", color: "#633806", border: "1px solid #EBD9B4", borderRadius: 10,
-  padding: "10px 14px", display: "flex", gap: 12, alignItems: "center", font: "14px sans-serif",
+  background: theme.playBar.bg, color: theme.playBar.text, border: `1px solid ${theme.playBar.border}`,
+  borderRadius: 8, padding: "10px 14px", display: "flex", gap: 12, alignItems: "center", fontSize: 14,
+  boxShadow: SHADOW,
 };
 const PLAY_BUTTON: CSSProperties = {
-  background: "#633806", color: "#FFFFFF", border: "none", borderRadius: 8,
-  padding: "6px 14px", font: "500 14px sans-serif", cursor: "pointer",
+  background: theme.playBar.button, color: "#FFFFFF", border: "none", borderRadius: 6,
+  padding: "6px 14px", fontFamily: theme.font, fontSize: 14, fontWeight: 600, cursor: "pointer",
 };
-const TOGGLE: CSSProperties = {
-  position: "absolute", top: 16, left: "50%", transform: "translateX(-50%)", display: "flex", gap: 2,
-  background: "#FFFFFF", border: "1px solid #D3D1C7", borderRadius: 999, padding: 3,
-};
-const tab = (active: boolean): CSSProperties => ({
-  border: "none", borderRadius: 999, padding: "6px 14px", font: "500 13px sans-serif", cursor: "pointer",
-  background: active ? "#1F1E1C" : "transparent", color: active ? "#FFFFFF" : "#444441",
-});
 
 function groupMoves(entries: Entry[]): Record<number, string> {
   const moves: Record<number, string> = {};
@@ -143,6 +134,7 @@ export default function WarehousePage() {
   const [playToken, setPlayToken] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [view, setView] = useState<View>("user");
+  const [demoOpen, setDemoOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const demoIndex = useRef(0);
@@ -190,11 +182,14 @@ export default function WarehousePage() {
   }
 
   async function syncNow() {
+    const time = new Date().toLocaleTimeString("en-GB");
+    setNotice(`Syncing to Solana… (${time})`);
     try {
       const { signature } = await flushSync();
-      setNotice(signature ? `Synced to Solana: ${signature.slice(0, 12)}…` : "Synced");
+      setNotice(signature ? `Synced to Solana: ${signature.slice(0, 12)}… (${time})` : `Nothing new to send (${time})`);
     } catch (e: unknown) {
-      setNotice(`Sync failed: ${messageOf(e)}`);
+      console.error("sync failed", e);
+      setNotice(`Sync failed (${time}): ${messageOf(e)}`);
     }
     setUnsynced(unsyncedPositions(await getLog()));
   }
@@ -245,53 +240,66 @@ export default function WarehousePage() {
   const addBlocked = playing || pending.length > 0;
 
   return (
-    <main style={{ position: "relative", width: "100vw", height: "100vh" }}>
+    <main style={{ position: "relative", width: "100vw", height: "100vh", fontFamily: theme.font }}>
       <CubeWall
         tree={tree}
         moves={moves}
         extra={extra}
         unsynced={unsynced}
         view={view}
+        onViewChange={setView}
         changeToken={playToken}
         onChangeDone={onChangeDone}
       />
 
-      <div role="group" aria-label="Warehouse view" style={TOGGLE}>
-        {VIEWS.map((v) => (
-          <button
-            key={v.id}
-            type="button"
-            aria-pressed={view === v.id}
-            style={tab(view === v.id)}
-            onClick={() => setView(v.id)}
-          >
-            {v.label}
-          </button>
-        ))}
-      </div>
-
-      <div style={PANEL}>
-        <div style={{ fontWeight: 600, marginBottom: 2 }}>Try a change (demo)</div>
-        <button
-          type="button"
-          style={{ ...ADD_BUTTON, opacity: addBlocked ? 0.5 : 1 }}
-          onClick={addLetter}
-          disabled={addBlocked}
-          title={addBlocked ? "Press Play on the pending changes first" : undefined}
-        >
-          Add a letter
-        </button>
-        <button type="button" style={BUTTON} onClick={tickTodo}>Tick a to-do</button>
-        <button type="button" style={BUTTON} onClick={moveLetter}>Move a letter</button>
-        <button type="button" style={BUTTON} onClick={deleteLetter}>Delete a letter</button>
-        <button type="button" style={BUTTON} onClick={syncNow} disabled={!waiting}>
-          {waiting ? `Sync to Solana (${waiting} waiting)` : "All synced to Solana"}
-        </button>
-        {notice && (
-          <div role="status" style={{ color: "#5F5E5A", fontSize: 12, marginTop: 2 }}>
-            {notice}
+      <div
+        style={{
+          position: "absolute", left: 16, bottom: 16, display: "flex",
+          flexDirection: "column", alignItems: "flex-start", gap: 8,
+        }}
+      >
+        {demoOpen && (
+          <div id="demo-controls" style={PANEL}>
+            <div style={{ fontWeight: 600, marginBottom: 2 }}>Try a change</div>
+            <button
+              type="button"
+              className="cw-focus"
+              style={{ ...ADD_BUTTON, opacity: addBlocked ? 0.5 : 1 }}
+              onClick={addLetter}
+              disabled={addBlocked}
+              title={addBlocked ? "Press Play on the pending changes first" : undefined}
+            >
+              Add a letter
+            </button>
+            <button type="button" className="cw-focus" style={BUTTON} onClick={tickTodo}>Tick a to-do</button>
+            <button type="button" className="cw-focus" style={BUTTON} onClick={moveLetter}>Move a letter</button>
+            <button type="button" className="cw-focus" style={BUTTON} onClick={deleteLetter}>Delete a letter</button>
+            <button
+              type="button"
+              className="cw-focus"
+              style={{ ...BUTTON, opacity: waiting ? 1 : 0.6 }}
+              onClick={syncNow}
+              disabled={!waiting}
+            >
+              {waiting ? `Sync to Solana (${waiting} waiting)` : "All synced to Solana"}
+            </button>
+            {notice && (
+              <div role="status" style={{ color: theme.textMuted, fontSize: 12, marginTop: 2 }}>
+                {notice}
+              </div>
+            )}
           </div>
         )}
+        <button
+          type="button"
+          className="cw-focus"
+          style={DEMO_TOGGLE}
+          aria-expanded={demoOpen}
+          aria-controls="demo-controls"
+          onClick={() => setDemoOpen((open) => !open)}
+        >
+          {demoOpen ? "Hide demo controls" : "Demo controls"}
+        </button>
       </div>
 
       {pending.length > 0 && (
@@ -302,7 +310,7 @@ export default function WarehousePage() {
               : `${pending.length} change${pending.length > 1 ? "s" : ""} ready: ${pending.join(", ")}`}
           </span>
           {!playing && (
-            <button type="button" style={PLAY_BUTTON} onClick={play}>
+            <button type="button" className="cw-focus" style={PLAY_BUTTON} onClick={play}>
               Play
             </button>
           )}

@@ -2,17 +2,11 @@
 // Stickers are glued to their block, so turning a layer carries its stickers round with it.
 
 import * as THREE from "three";
+import { theme } from "./theme";
 
 export type Sticker = "U" | "D" | "F" | "B" | "R" | "L";
 
-export const STICKER_COLOURS: Record<Sticker, string> = {
-  U: "#F1EFE8",
-  D: "#EF9F27",
-  F: "#1D9E75",
-  B: "#185FA5",
-  R: "#D85A30",
-  L: "#534AB7",
-};
+export const STICKER_COLOURS: Record<Sticker, string> = theme.stickers;
 
 const FACES_BY_NORMAL: { normal: [number, number, number]; face: Sticker }[] = [
   { normal: [0, 1, 0], face: "U" },

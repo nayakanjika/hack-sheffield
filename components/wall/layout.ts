@@ -1,105 +1,152 @@
-import { hierarchy, treemap, treemapSquarify, type HierarchyRectangularNode } from "d3-hierarchy";
+import { hierarchy, treemap, treemapSquarify } from "d3-hierarchy";
 import type { Role, TreeNode } from "./types";
+import { theme } from "./theme";
 
-export const FLOOR_W = 110;
-export const FLOOR_D = 74;
-export const CUBE = 2.1;
-export const PITCH = 2.6;
-export const PALLET_H = 0.6;
-export const ZONE_TOP = 0.2;
-const FILL = 0.8; // each cube takes 80% of its grid square, leaving a small gap
+// Modular shelving: every bay is the same size, so the warehouse can grow one bay at a time.
+export const MAX_STACK = theme.maxStack;
+export const PER_LEVEL = theme.perLevel;
+export const PITCH = 3;
+export const CUBE = 2.6;
+export const BAY_W = PER_LEVEL * PITCH + 0.6;
+export const BAY_D = PITCH + 0.9;
+export const LEVEL_H = 3.4;
+export const SHELF_BASE = 0.7;
+export const BAY_CAP = PER_LEVEL * MAX_STACK;
+export const FRAME_H = SHELF_BASE + MAX_STACK * LEVEL_H + 1.4;
+export const EDGE = 3;
+const AISLE = 3.6;
+const MARGIN = 2;
+const GAP = 1.2;
+const MIN_SIDE = 30;
 
-interface Rect { x0: number; z0: number; x1: number; z1: number }
-export interface Zone extends Rect { id: number; name: string; depth: number; colourIndex: number; totalCubes: number }
-export interface Pallet extends Rect { id: number; name: string }
-export interface CubeSlot { position: number; nodeId: number; role: Role; size: number; x: number; y: number; z: number }
-export interface WarehouseLayout { zones: Zone[]; pallets: Pallet[]; cubes: CubeSlot[] }
+export interface Bay { x: number; z: number; rightPost: boolean }
+export interface Section {
+  id: number; name: string; colourIndex: number; totalCubes: number;
+  x0: number; x1: number; z0: number; z1: number; bays: Bay[];
+}
+export interface CubeSlot {
+  position: number; nodeId: number; sectionId: number; role: Role;
+  size: number; x: number; y: number; z: number;
+}
+export interface WarehouseLayout { sections: Section[]; cubes: CubeSlot[]; floor: number }
 
-// The widest spacing that still fits `count` cubes in one layer on a width x depth pallet.
-function bestSpacing(width: number, depth: number, count: number) {
-  let best = 0;
-  for (let cols = 1; cols <= count; cols++) {
-    const rows = Math.ceil(count / cols);
-    best = Math.max(best, Math.min(width / cols, depth / rows));
-  }
-  return best;
+interface Group { id: number; name: string; colourIndex: number; files: TreeNode[]; total: number; bays: number }
+interface Leaf { id: number; value: number; children?: Leaf[] }
+
+function filesIn(node: TreeNode): TreeNode[] {
+  return node.kind === "file" ? [node] : node.children.flatMap(filesIn);
 }
 
-function median(values: number[]) {
-  if (!values.length) return PITCH;
-  const sorted = [...values].sort((a, b) => a - b);
-  return sorted[Math.floor(sorted.length / 2)];
+// One section per top-level folder (letters in subfolders count towards it). Empty folders are skipped.
+function groupsOf(tree: TreeNode): Group[] {
+  const groups: Group[] = [];
+  const add = (id: number, name: string, colourIndex: number, files: TreeNode[]) => {
+    const withCubes = files.filter((f) => f.cubes.length > 0);
+    const total = withCubes.reduce((sum, f) => sum + f.cubes.length, 0);
+    if (total > 0) groups.push({ id, name, colourIndex, files: withCubes, total, bays: Math.ceil(total / BAY_CAP) });
+  };
+  const folders = tree.children.filter((c) => c.kind === "folder");
+  folders.forEach((folder, i) => add(folder.id, folder.name, i, filesIn(folder)));
+  const loose = tree.children.filter((c) => c.kind === "file");
+  if (loose.length) add(tree.id, tree.name, folders.length, loose);
+  return groups;
+}
+
+// The smallest near-square footprint that holds this many bays.
+function minFootprint(bays: number) {
+  let best = { area: Infinity, score: Infinity };
+  for (let cols = 1; cols <= bays; cols++) {
+    const rows = Math.ceil(bays / cols);
+    const w = cols * BAY_W + 2 * MARGIN + GAP;
+    const d = rows * BAY_D + (rows - 1) * AISLE + 2 * MARGIN + GAP;
+    const score = Math.max(w / d, d / w);
+    if (score < best.score) best = { area: w * d, score };
+  }
+  return best.area;
+}
+
+// The widest grid of bays that fits inside a section's rectangle, or null if it doesn't fit.
+function gridFor(bays: number, w: number, d: number) {
+  const innerW = w - GAP - 2 * MARGIN;
+  const innerD = d - GAP - 2 * MARGIN;
+  if (innerW < BAY_W) return null;
+  for (let cols = Math.min(bays, Math.floor(innerW / BAY_W)); cols >= 1; cols--) {
+    const rows = Math.ceil(bays / cols);
+    if (rows * BAY_D + (rows - 1) * AISLE <= innerD) return { cols: Math.ceil(bays / rows), rows };
+  }
+  return null;
+}
+
+function squarify(groups: Group[], side: number) {
+  const data: Leaf = { id: -1, value: 0, children: groups.map((g) => ({ id: g.id, value: minFootprint(g.bays) })) };
+  const root = hierarchy<Leaf>(data, (d) => d.children)
+    .sum((d) => (d.children ? 0 : d.value))
+    .sort((a, b) => (b.value ?? 0) - (a.value ?? 0));
+  return treemap<Leaf>().tile(treemapSquarify.ratio(1)).size([side, side]).round(false)(root).leaves();
 }
 
 export function computeLayout(tree: TreeNode): WarehouseLayout {
-  const root = hierarchy(tree, (d) => d.children).sum((d) => (d.kind === "file" ? d.ownCubes : 0));
-  const laid = treemap<TreeNode>()
-    .size([FLOOR_W, FLOOR_D])
-    .paddingOuter(2.5)
-    .paddingTop(2.5)
-    .paddingInner(2)
-    .tile(treemapSquarify)(root);
+  const groups = groupsOf(tree);
+  if (!groups.length) return { sections: [], cubes: [], floor: MIN_SIDE + 2 * EDGE };
+  const byId = new Map(groups.map((g) => [g.id, g]));
 
-  const toX = (v: number) => v - FLOOR_W / 2;
-  const toZ = (v: number) => v - FLOOR_D / 2;
-  const topLevel = laid.children ?? [];
-  const zones: Zone[] = [];
-  const pallets: Pallet[] = [];
+  // Pack like WizTree; if any section can't fit its shelves, grow the floor a little and try again.
+  let side = Math.max(MIN_SIDE, Math.sqrt(groups.reduce((sum, g) => sum + minFootprint(g.bays), 0)));
+  let leaves = squarify(groups, side);
+  let grids = leaves.map((l) => gridFor(byId.get(l.data.id)!.bays, l.x1 - l.x0, l.y1 - l.y0));
+  for (let tries = 0; tries < 80 && grids.some((g) => !g); tries++) {
+    side *= 1.03;
+    leaves = squarify(groups, side);
+    grids = leaves.map((l) => gridFor(byId.get(l.data.id)!.bays, l.x1 - l.x0, l.y1 - l.y0));
+  }
+
+  const o = -side / 2;
+  const sections: Section[] = [];
   const cubes: CubeSlot[] = [];
-  const filled: { node: HierarchyRectangularNode<TreeNode>; pallet: Pallet; spacing: number }[] = [];
+  leaves.forEach((leaf, li) => {
+    const g = byId.get(leaf.data.id)!;
+    const grid = grids[li] ?? { cols: 1, rows: g.bays };
+    const x0 = o + leaf.x0 + GAP / 2;
+    const z0 = o + leaf.y0 + GAP / 2;
+    const w = leaf.x1 - leaf.x0 - GAP;
+    const d = leaf.y1 - leaf.y0 - GAP;
+    const gx = x0 + (w - grid.cols * BAY_W) / 2;
+    const gz = z0 + (d - (grid.rows * BAY_D + (grid.rows - 1) * AISLE)) / 2;
 
-  for (const node of laid.descendants()) {
-    if (node.depth === 0 || !node.value) continue;
-    const rect = { x0: toX(node.x0), z0: toZ(node.y0), x1: toX(node.x1), z1: toZ(node.y1) };
-
-    if (node.data.kind === "folder") {
-      const top = node.ancestors().find((a) => a.depth === 1)!;
-      zones.push({ id: node.data.id, name: node.data.name, depth: node.depth, colourIndex: topLevel.indexOf(top), totalCubes: node.value ?? 0, ...rect });
-      continue;
+    const bays: Bay[] = [];
+    for (let b = 0; b < g.bays; b++) {
+      const col = b % grid.cols;
+      const row = Math.floor(b / grid.cols);
+      bays.push({
+        x: gx + col * BAY_W + BAY_W / 2,
+        z: gz + row * (BAY_D + AISLE) + BAY_D / 2,
+        rightPost: col === grid.cols - 1 || b === g.bays - 1,
+      });
     }
 
-    const inset = 0.4;
-    const pallet: Pallet = { id: node.data.id, name: node.data.name, x0: rect.x0 + inset, z0: rect.z0 + inset, x1: rect.x1 - inset, z1: rect.z1 - inset };
-    pallets.push(pallet);
+    let k = 0;
+    for (const file of g.files) {
+      for (const cube of file.cubes) {
+        const bay = bays[Math.floor(k / BAY_CAP)];
+        const slot = k % BAY_CAP;
+        const level = Math.floor(slot / PER_LEVEL);
+        const i = slot % PER_LEVEL;
+        cubes.push({
+          position: cube.position,
+          nodeId: file.id,
+          sectionId: g.id,
+          role: cube.role,
+          size: CUBE,
+          x: bay.x + (i - (PER_LEVEL - 1) / 2) * PITCH,
+          y: SHELF_BASE + level * LEVEL_H + 0.06 + CUBE / 2,
+          z: bay.z,
+        });
+        k++;
+      }
+    }
 
-    const count = node.data.cubes.length;
-    if (count) filled.push({ node, pallet, spacing: bestSpacing(pallet.x1 - pallet.x0, pallet.z1 - pallet.z0, count) });
-  }
+    sections.push({ id: g.id, name: g.name, colourIndex: g.colourIndex, totalCubes: g.total, x0, x1: x0 + w, z0, z1: z0 + d, bays });
+  });
 
-  // One shared spacing so cubes match across the warehouse; a tight pallet goes a little smaller.
-  const shared = median(filled.map((f) => f.spacing));
-
-  for (const { node, pallet, spacing } of filled) {
-    const s = Math.min(shared, spacing);
-    const size = s * FILL;
-    const width = pallet.x1 - pallet.x0;
-    const depth = pallet.z1 - pallet.z0;
-    const count = node.data.cubes.length;
-
-    const maxCols = Math.max(1, Math.min(count, Math.floor(width / s + 1e-6)));
-    const fitRows = Math.max(1, Math.floor(depth / s + 1e-6));
-    const minCols = Math.max(1, Math.ceil(count / fitRows));
-    const ideal = Math.round(Math.sqrt((count * width) / depth));
-    const cols = Math.min(maxCols, Math.max(minCols, ideal));
-    const rows = Math.ceil(count / cols);
-    const cx = (pallet.x0 + pallet.x1) / 2;
-    const cz = (pallet.z0 + pallet.z1) / 2;
-
-    node.data.cubes.forEach((cube, i) => {
-      const row = Math.floor(i / cols);
-      const col = i % cols;
-      const inRow = row === rows - 1 ? count - row * cols : cols;
-      cubes.push({
-        position: cube.position,
-        nodeId: node.data.id,
-        role: cube.role,
-        size,
-        x: cx + (col - (inRow - 1) / 2) * s,
-        y: ZONE_TOP + PALLET_H + size / 2,
-        z: cz + (row - (rows - 1) / 2) * s,
-      });
-    });
-  }
-
-  return { zones, pallets, cubes };
+  return { sections, cubes, floor: side + 2 * EDGE };
 }

@@ -5,6 +5,7 @@ import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import type { CubeSlot } from "./layout";
 import { applyMove, CUBIES, parseMove, solvedState, splitMoves, STICKERS_PER_CUBE, type CubeState } from "./cubeState";
+import { theme } from "./theme";
 
 export const STEP = 0.06;
 export const CHANGE_STEP = 0.3;
@@ -88,7 +89,8 @@ function catchUp(anim: Anim, all: string[], step: number) {
 
 export default function CubeField({
   slots, moves, extra, drops, scrambles, delays, startRef, changeRef,
-  showRole, unsynced, reduceMotion, onHover, onSelect, onFocus, onBorn, pickable,
+  showRole, unsynced, reduceMotion, highlightId, hoverId, pendingNodes,
+  onHover, onSelect, onFocus, onBorn, pickable,
 }: {
   slots: CubeSlot[];
   moves: Record<number, string>;
@@ -101,6 +103,9 @@ export default function CubeField({
   showRole: boolean;
   unsynced: Record<number, boolean>;
   reduceMotion: boolean;
+  highlightId: number | null;
+  hoverId: number | null;
+  pendingNodes: Set<number>;
   onHover: (nodeId: number | null) => void;
   onSelect: (nodeId: number) => void;
   onFocus?: (nodeId: number) => void;
@@ -116,7 +121,7 @@ export default function CubeField({
   const anims = useRef(new Map<number, Anim>());
   const force = useRef(true);
   const ready = useRef(false);
-  const hoverId = useRef<number | null>(null);
+  const hoverRef = useRef<number | null>(null);
 
   const plans = useMemo<Plan[]>(
     () =>
@@ -146,16 +151,24 @@ export default function CubeField({
     if (stickers.instanceColor) stickers.instanceColor.needsUpdate = true;
   }, [n]);
 
+  // Tiles under cubes: role colours in Backend view, otherwise selected / hovered / changed letters.
   useLayoutEffect(() => {
     const plates = plateRef.current;
     if (!plates) return;
-    slots.forEach((s, i) => plates.setColorAt(i, colour.set(roleColour(String(s.role)))));
+    slots.forEach((s, i) => {
+      const c = showRole
+        ? roleColour(String(s.role))
+        : s.nodeId === highlightId ? theme.highlight.active
+        : s.nodeId === hoverId ? theme.highlight.hover
+        : theme.highlight.pending;
+      plates.setColorAt(i, colour.set(c));
+    });
     if (plates.instanceColor) plates.instanceColor.needsUpdate = true;
-  }, [slots]);
+  }, [slots, showRole, highlightId, hoverId, pendingNodes]);
 
   useLayoutEffect(() => {
     force.current = true;
-  }, [plans, showRole, unsynced]);
+  }, [plans, showRole, unsynced, highlightId, hoverId, pendingNodes]);
 
   useFrame((state, delta) => {
     const bodies = bodyRef.current;
@@ -240,8 +253,9 @@ export default function CubeField({
       }
 
       const full = anim.size * shown;
+      const lit = showRole || slot.nodeId === highlightId || slot.nodeId === hoverId || pendingNodes.has(slot.nodeId);
       pick.setMatrixAt(i, worldMatrix.compose(vec.set(anim.x, y, anim.z), NO_ROTATION, scaleVec.setScalar(full)));
-      plates.setMatrixAt(i, worldMatrix.compose(vec.set(anim.x, y - 0.47 * full, anim.z), NO_ROTATION, scaleVec.setScalar(full)));
+      plates.setMatrixAt(i, worldMatrix.compose(vec.set(anim.x, y - 0.47 * full, anim.z), NO_ROTATION, scaleVec.setScalar(lit ? full : 0.0001)));
       const misty = showRole && unsynced[slot.position];
       shells.setMatrixAt(i, worldMatrix.compose(vec.set(anim.x, y, anim.z), NO_ROTATION, scaleVec.setScalar(misty ? full : 0.0001)));
     });
@@ -263,13 +277,13 @@ export default function CubeField({
         onPointerMove: (e: ThreeEvent<PointerEvent>) => {
           e.stopPropagation();
           const id = nodeAt(e.instanceId) ?? null;
-          if (id !== hoverId.current) {
-            hoverId.current = id;
+          if (id !== hoverRef.current) {
+            hoverRef.current = id;
             onHover(id);
           }
         },
         onPointerOut: () => {
-          hoverId.current = null;
+          hoverRef.current = null;
           onHover(null);
         },
         onClick: (e: ThreeEvent<MouseEvent>) => {
@@ -290,7 +304,7 @@ export default function CubeField({
       <instancedMesh ref={bodyRef} args={[BODY_GEOMETRY, BODY_MATERIAL, n * BLOCKS]} frustumCulled={false} />
       <instancedMesh ref={stickerRef} args={[STICKER_GEOMETRY, STICKER_MATERIAL, n * STICKERS_PER_CUBE]} frustumCulled={false} />
       <instancedMesh ref={pickRef} args={[PICK_GEOMETRY, PICK_MATERIAL, n]} frustumCulled={false} {...pickHandlers} />
-      <instancedMesh ref={plateRef} args={[PLATE_GEOMETRY, PLATE_MATERIAL, n]} frustumCulled={false} visible={showRole} />
+      <instancedMesh ref={plateRef} args={[PLATE_GEOMETRY, PLATE_MATERIAL, n]} frustumCulled={false} />
       <instancedMesh
         ref={shellRef}
         args={[SHELL_GEOMETRY, SHELL_MATERIAL, n]}
