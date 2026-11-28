@@ -1,0 +1,34 @@
+<pasted_content id="2ab7">
+Change the colour scheme. Red now means emergency only, and everything else uses Megaminx colours, with red and pink removed so nothing can be mistaken for an emergency.
+
+## Reserved colours (urgency only)
+- Emergency red #D62828 is used ONLY for emergencies: overdue or urgent items, an "Emergency" badge, and the error state. It never appears as a category or button colour.
+- Warning orange #FF8C00 is used only for "deadline soon" (within 3 days).
+- Remove pink everywhere.
+
+## Category colours (Megaminx palette)
+Update the category config:
+- Money: Green #009E60
+- Housing: Blue #0051BA
+- Health: Light blue #5BC0EB (no longer red)
+- Work: Lime #7AC943
+- Education: Yellow #FFD500
+- Admin & Legal: Grey #8A8D91
+- Spare for future categories: Purple #6A3FA0, Cream #F5E6B8, White #FFFFFF (with a dark border)
+
+## UI elements
+- The Scan and Hold to Talk buttons are neutral: dark #1A1A1A with white text. Hold to Talk shows a purple pulse/glow while recording (static under reduce motion). That way, colour always means either a category or urgency.
+- Nav pill: dark, and the active segment is purple.
+- The sidebar's active category is filled with that category's colour.
+
+## Emergency handling
+- Add an optional `urgent: boolean` to the item type, and mark 1–2 mock items as urgent.
+- Urgent or overdue cards get a red border, a red "Emergency" badge with a warning icon, and float to the top of the grid in any category view.
+- Add an "Emergency" entry at the top of the sidebar, above "All", which shows only urgent and overdue items with a red count badge. Hide the count when it's zero.
+
+## Rules
+- Define every colour once as a theme token, and replace all hard-coded colours.
+- Keep WCAG AA contrast: dark text on yellow, lime, cream, light blue and white; white text on green, blue, grey, purple and red.
+- Colour-blind mode: emergency also shows the warning icon and the word "Emergency", never colour alone.
+- Run it and make sure it builds with no errors.
+</pasted_content id="2ab7">
