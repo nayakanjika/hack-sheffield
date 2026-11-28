@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@auth0/nextjs-auth0": "^4.33.0",
     "@coral-xyz/anchor": "^0.32.1",
     "@elevenlabs/elevenlabs-js": "^2.80.0",
     "@mastra/core": "^1.86.0",
