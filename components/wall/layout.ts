@@ -31,7 +31,7 @@ export function computeLayout(tree: TreeNode): WarehouseLayout {
   const cubes: CubeSlot[] = [];
 
   for (const node of laid.descendants()) {
-    if (node.depth === 0) continue;
+    if (node.depth === 0 || !node.value) continue;
     const rect = { x0: toX(node.x0), z0: toZ(node.y0), x1: toX(node.x1), z1: toZ(node.y1) };
 
     if (node.data.kind === "folder") {

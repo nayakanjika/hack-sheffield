@@ -1,13 +1,2 @@
-export type Role = "header" | "status" | "data" | "checksum";
-
-export interface TreeNode {
-  id: number;
-  kind: "folder" | "file";
-  name: string;
-  parentId: number;
-  ownCubes: number;
-  totalCubes: number;
-  cubes: { position: number; role: Role }[];
-  record?: { deadline: string | null; warnings: number };
-  children: TreeNode[];
-}
+// The warehouse uses Chris's shared types, so both sides always match.
+export type { Role, TreeNode } from "../../lib/cube/types";
