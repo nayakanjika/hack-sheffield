@@ -47,3 +47,4 @@ mastra.db*
 
 # TTS audio cache
 .cache/
+CLAUDE.md
