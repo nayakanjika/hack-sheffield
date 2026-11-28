@@ -23,6 +23,8 @@ export interface CubeLog {
   maxPosition(): Promise<number>;
   count(): Promise<number>;
   clear(): Promise<void>;
+  /** Restore: wipe the log and refill it with rows already on Solana (synced). */
+  replaceWithSynced(rows: { position: number; moves: string }[]): Promise<Entry[]>;
   /** Fires with the new or newly-synced rows. Returns unsubscribe. */
   onEntries(callback: (entries: Entry[]) => void): () => void;
 }
@@ -76,6 +78,16 @@ export function openCubeLog(name = "cubicle"): CubeLog {
     },
     async clear() {
       await db.cubeLog.clear();
+    },
+    async replaceWithSynced(rows) {
+      const toAdd = rows.map((r) => ({ position: r.position, moves: r.moves, synced: 1 as const }));
+      const seqs = await db.transaction("rw", db.cubeLog, async () => {
+        await db.cubeLog.clear();
+        return db.cubeLog.bulkAdd(toAdd, { allKeys: true });
+      });
+      const entries = toAdd.map((r, i) => toEntry({ ...r, seq: seqs[i] }));
+      emit(entries);
+      return entries;
     },
     onEntries(callback) {
       listeners.add(callback);
