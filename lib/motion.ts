@@ -1,31 +1,8 @@
-"use client";
-
-import { useSyncExternalStore } from "react";
-
-const QUERY = "(prefers-reduced-motion: reduce)";
-
-function subscribe(onChange: () => void) {
-  const media = window.matchMedia(QUERY);
-  media.addEventListener("change", onChange);
-  const observer = new MutationObserver(onChange);
-  observer.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ["data-reduce-motion"],
-  });
-  return () => {
-    media.removeEventListener("change", onChange);
-    observer.disconnect();
-  };
-}
-
-function getSnapshot(): boolean {
+/** True when the OS asks for reduced motion or the app sets html[data-reduce-motion="true"]. */
+export function prefersReducedMotion(): boolean {
+  if (typeof window === "undefined") return false;
   return (
-    window.matchMedia(QUERY).matches ||
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
     document.documentElement.dataset.reduceMotion === "true"
   );
-}
-
-/** True when the OS asks for reduced motion or the app sets html[data-reduce-motion="true"]. */
-export function useReduceMotion(): boolean {
-  return useSyncExternalStore(subscribe, getSnapshot, () => false);
 }

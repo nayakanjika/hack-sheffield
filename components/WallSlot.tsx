@@ -14,17 +14,13 @@ export interface WallProps {
   reduceMotion: boolean;
 }
 
-export default function WallSlot({ letters, onOpen, highlightId, reduceMotion }: WallProps) {
+// reduceMotion is part of the CubeWall contract; the plain grid has no motion to reduce.
+export default function WallSlot({ letters, onOpen, highlightId }: WallProps) {
   const highlightRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (!highlightId || !highlightRef.current) return;
-    highlightRef.current.focus();
-    highlightRef.current.scrollIntoView({
-      block: "center",
-      behavior: reduceMotion ? "auto" : "smooth",
-    });
-  }, [highlightId, reduceMotion]);
+    if (highlightId) highlightRef.current?.focus();
+  }, [highlightId]);
 
   return (
     <ul className="wall" aria-label="Cube wall">

@@ -63,39 +63,23 @@ export default function LetterView({ record }: { record: LetterRecord }) {
   const [done, setDone] = useState<boolean[]>(() => record.todos.map(() => false));
   const [pending, setPending] = useState(0);
   const [moveTo, setMoveTo] = useState<Drawer>(record.drawer);
-  const [message, setMessage] = useState("");
-  const [failed, setFailed] = useState(false);
 
   const deadlineWords = dateInWords(record.deadline);
   const timeLeft = timeLeftInWords(record.deadline);
 
-  async function change(c: LetterChange, success: string) {
-    setFailed(false);
-    try {
-      await applyChange(record.id, c);
-      setPending((n) => n + 1);
-      setMessage(success);
-      return true;
-    } catch (error) {
-      console.error(error);
-      setFailed(true);
-      return false;
-    }
+  async function change(c: LetterChange) {
+    await applyChange(record.id, c);
+    setPending((n) => n + 1);
   }
 
-  async function toggleTodo(index: number, value: boolean) {
+  function toggleTodo(index: number, value: boolean) {
     setDone((prev) => prev.map((d, i) => (i === index ? value : d)));
-    const ok = await change(
-      { kind: "todoDone", index, done: value },
-      value ? "To-do ticked." : "To-do unticked.",
-    );
-    if (!ok) setDone((prev) => prev.map((d, i) => (i === index ? !value : d)));
+    void change({ kind: "todoDone", index, done: value });
   }
 
   function playChange() {
     // TODO: hand pending changes to Person 4's CubeWall animation.
     setPending(0);
-    setMessage("");
   }
 
   return (
@@ -128,15 +112,6 @@ export default function LetterView({ record }: { record: LetterRecord }) {
             Play change
           </button>
         </div>
-      )}
-
-      <p className="status" aria-live="polite">
-        {message}
-      </p>
-      {failed && (
-        <p role="alert" className="alert">
-          Sorry, that change didn&apos;t save. Please try again.
-        </p>
       )}
 
       <section aria-labelledby="says-heading">
@@ -218,7 +193,7 @@ export default function LetterView({ record }: { record: LetterRecord }) {
             className="secondary"
             disabled={moveTo === record.drawer}
             onClick={() =>
-              change({ kind: "moveDrawer", drawer: moveTo }, `Moving to ${drawerLabels[moveTo]}.`)
+              change({ kind: "moveDrawer", drawer: moveTo })
             }
           >
             Move
@@ -228,14 +203,14 @@ export default function LetterView({ record }: { record: LetterRecord }) {
           <button
             type="button"
             className="secondary"
-            onClick={() => change({ kind: "markRead" }, "Marked as read.")}
+            onClick={() => change({ kind: "markRead" })}
           >
             Mark as read
           </button>
           <button
             type="button"
             className="secondary"
-            onClick={() => change({ kind: "archive" }, "Archived.")}
+            onClick={() => change({ kind: "archive" })}
           >
             Archive
           </button>

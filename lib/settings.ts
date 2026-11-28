@@ -24,16 +24,7 @@ export function getSettings(): Settings {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return { ...defaults };
-    const parsed = JSON.parse(raw) as Partial<Settings>;
-    return {
-      ...defaults,
-      ...parsed,
-      language: typeof parsed.language === "string" ? parsed.language : defaults.language,
-      readingLevel:
-        parsed.readingLevel === "simple" || parsed.readingLevel === "standard"
-          ? parsed.readingLevel
-          : defaults.readingLevel,
-    };
+    return { ...defaults, ...(JSON.parse(raw) as Partial<Settings>) };
   } catch {
     return { ...defaults };
   }

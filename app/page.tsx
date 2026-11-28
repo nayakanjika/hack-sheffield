@@ -8,15 +8,13 @@ import WallSlot from "@/components/WallSlot";
 import { dateInWords, timeLeftInWords } from "@/lib/format";
 import { loadLetters, type LoadedLetter } from "@/lib/letters";
 import { drawerLabels } from "@/lib/modes";
-import { useReduceMotion } from "@/lib/motion";
-import type { Drawer } from "@/lib/types";
+import { prefersReducedMotion } from "@/lib/motion";
 
 // Letter text is untrusted: rendered as plain React text only.
 
 type View = "list" | "wall";
 const VIEW_KEY = "cubicle.homeView";
 const VIEW_EVENT = "cubicle:homeView";
-const DRAWERS = Object.keys(drawerLabels) as Drawer[];
 
 function subscribeView(onChange: () => void) {
   window.addEventListener(VIEW_EVENT, onChange);
@@ -78,9 +76,7 @@ function Home() {
   const router = useRouter();
   const highlightId = useSearchParams().get("highlight");
   const view = useSyncExternalStore<View>(subscribeView, readView, () => "list");
-  const reduceMotion = useReduceMotion();
   const [letters, setLetters] = useState<LoadedLetter[] | null>(null);
-  const [drawer, setDrawer] = useState<Drawer | "all">("all");
 
   useEffect(() => {
     let active = true;
@@ -91,8 +87,6 @@ function Home() {
       active = false;
     };
   }, []);
-
-  const shown = letters?.filter((l) => drawer === "all" || l.record.drawer === drawer) ?? [];
 
   return (
     <main>
@@ -115,59 +109,30 @@ function Home() {
         </p>
       ) : (
         <>
-          <div className="home-controls">
-            <div role="group" aria-label="How to show your letters" className="toggle">
-              {(["list", "wall"] as const).map((v) => (
-                <button
-                  key={v}
-                  type="button"
-                  className={view === v ? "toggle-on" : "secondary"}
-                  aria-pressed={view === v}
-                  onClick={() => saveView(v)}
-                >
-                  {view === v && <span aria-hidden="true">✓</span>}
-                  {v === "list" ? "List" : "Cube wall"}
-                </button>
-              ))}
-            </div>
-
-            <div className="field">
-              <label htmlFor="drawer-filter">Show drawer</label>
-              <select
-                id="drawer-filter"
-                value={drawer}
-                onChange={(event) => setDrawer(event.target.value as Drawer | "all")}
+          <div role="group" aria-label="How to show your letters" className="toggle">
+            {(["list", "wall"] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                className={view === v ? "toggle-on" : "secondary"}
+                aria-pressed={view === v}
+                onClick={() => saveView(v)}
               >
-                <option value="all">All drawers</option>
-                {DRAWERS.map((d) => (
-                  <option key={d} value={d}>
-                    {drawerLabels[d]}
-                  </option>
-                ))}
-              </select>
-            </div>
+                {view === v && <span aria-hidden="true">✓</span>}
+                {v === "list" ? "List" : "Cube wall"}
+              </button>
+            ))}
           </div>
 
-          <p className="muted" aria-live="polite">
-            {shown.length === 1 ? "1 letter" : `${shown.length} letters`}
-          </p>
-
-          {shown.length === 0 ? (
-            <p>No letters in this drawer.</p>
-          ) : view === "list" ? (
+          {view === "list" ? (
             <ul className="letter-list">
-              {shown.map((letter) => {
+              {letters.map((letter) => {
                 const { record } = letter;
                 const deadline = dateInWords(record.deadline);
                 const warnings = warningCount(letter);
-                const found = record.id === highlightId;
                 return (
                   <li key={record.id}>
-                    <Link
-                      href={`/letters/${record.id}`}
-                      className={found ? "letter-card letter-card-found" : "letter-card"}
-                    >
-                      {found && <span className="found">Found it</span>}
+                    <Link href={`/letters/${record.id}`} className="letter-card">
                       <span className="letter-sender">{record.sender}</span>
                       <span className="muted">{drawerLabels[record.drawer]}</span>
                       <span>
@@ -188,10 +153,10 @@ function Home() {
             </ul>
           ) : (
             <WallSlot
-              letters={shown}
+              letters={letters}
               onOpen={(id) => router.push(`/letters/${id}`)}
               highlightId={highlightId}
-              reduceMotion={reduceMotion}
+              reduceMotion={prefersReducedMotion()}
             />
           )}
         </>

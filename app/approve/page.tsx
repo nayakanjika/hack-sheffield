@@ -58,16 +58,15 @@ function ApproveForm({ pending }: { pending: Pending }) {
   const [drawer, setDrawer] = useState<Drawer>(proposal.drawer);
   const [deadline, setDeadline] = useState<string>(proposal.deadline ?? "");
   const [noDeadline, setNoDeadline] = useState<boolean>(proposal.deadline === null);
-  const [busy, setBusy] = useState<false | "filing" | "cancelling">(false);
+  const [isBusy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  const isBusy = busy !== false;
   const chosenDeadline = noDeadline || !deadline ? null : deadline;
   const deadlineWords = dateInWords(chosenDeadline);
   const warnings = proposal.flags.filter((f) => f.severity === "warning").length;
 
   async function handleFile() {
-    setBusy("filing");
+    setBusy(true);
     setFailed(false);
     try {
       const edits: ApproveEdits = {};
@@ -92,7 +91,7 @@ function ApproveForm({ pending }: { pending: Pending }) {
   }
 
   async function handleCancel() {
-    setBusy("cancelling");
+    setBusy(true);
     setFailed(false);
     try {
       await approveLetter(runId, false);
@@ -196,7 +195,7 @@ function ApproveForm({ pending }: { pending: Pending }) {
       </div>
 
       <p className="status" aria-live="polite">
-        {busy === "filing" ? "Filing your letter…" : busy === "cancelling" ? "Cancelling…" : ""}
+        {isBusy ? "Filing your letter…" : ""}
       </p>
 
       {failed && (
