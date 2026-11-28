@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
+import VoiceSearch from "@/components/VoiceSearch";
 import WallSlot from "@/components/WallSlot";
 import { dateInWords, timeLeftInWords } from "@/lib/format";
 import { loadLetters, type LoadedLetter } from "@/lib/letters";
@@ -103,6 +104,8 @@ function Home() {
       <Link href="/scan" className="button-link big">
         <span aria-hidden="true">📷</span> Scan a letter
       </Link>
+
+      <VoiceSearch view={view} />
 
       {letters === null ? (
         <p aria-live="polite">Loading your letters…</p>

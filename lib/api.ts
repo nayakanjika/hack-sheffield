@@ -62,6 +62,76 @@ export async function speak(text: string, language: string): Promise<Blob> {
   return await res.blob();
 }
 
+/** What voice search sends about each letter: no to-dos, flags or quotes. */
+export interface AskLetter {
+  id: string;
+  sender: string;
+  letterType: string;
+  drawer: Drawer;
+  deadline: string | null;
+  summary: string;
+}
+
+export interface AskResult {
+  letterId: string | null;
+  answer: string;
+}
+
+export async function transcribe(audio: Blob): Promise<{ text: string }> {
+  if (FAKE) {
+    await wait(800);
+    return { text: "When is my hospital appointment?" };
+  }
+
+  const body = new FormData();
+  body.append("audio", audio, "question.webm");
+  const res = await fetch("/api/transcribe", { method: "POST", body });
+  if (!res.ok) {
+    throw new Error(`Transcribe failed with status ${res.status}`);
+  }
+  return (await res.json()) as { text: string };
+}
+
+/** Fake-mode matcher: the letter with the most question words (3+ letters) in its fields. */
+function fakeAsk(question: string, letters: AskLetter[]): AskResult {
+  const words = question
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((w) => w.length >= 3);
+  let best: AskLetter | null = null;
+  let bestScore = 0;
+  for (const letter of letters) {
+    const haystack = [letter.sender, letter.letterType.replace(/_/g, " "), letter.drawer, letter.summary]
+      .join(" ")
+      .toLowerCase();
+    const score = words.filter((w) => haystack.includes(w)).length;
+    if (score > bestScore) {
+      best = letter;
+      bestScore = score;
+    }
+  }
+  return best
+    ? { letterId: best.id, answer: `I think it's this one: ${best.sender}.` }
+    : { letterId: null, answer: "Sorry, I couldn't find a letter that matches." };
+}
+
+export async function ask(question: string, letters: AskLetter[]): Promise<AskResult> {
+  if (FAKE) {
+    await wait(800);
+    return fakeAsk(question, letters);
+  }
+
+  const res = await fetch("/api/ask", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ question, letters }),
+  });
+  if (!res.ok) {
+    throw new Error(`Ask failed with status ${res.status}`);
+  }
+  return (await res.json()) as AskResult;
+}
+
 export async function approveLetter(
   runId: string,
   approved: boolean,

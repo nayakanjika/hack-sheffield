@@ -483,6 +483,13 @@ button.wall-tile.wall-tile-found {
   color: var(--colour-text-muted);
 }
 
+/* Stop touch scrolling / long-press menus from interrupting hold-to-talk. */
+button.talk {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 section {
   display: flex;
   flex-direction: column;
