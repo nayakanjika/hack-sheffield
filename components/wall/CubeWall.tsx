@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
@@ -12,6 +12,9 @@ import {
 import { splitMoves } from "./cubeState";
 import CubeField, { CHANGE_STEP, roleColour, STEP } from "./CubeField";
 import { theme } from "./theme";
+import FlyControls from "../flight/FlyControls";
+import FlightHud from "../flight/FlightHud";
+import { FLIGHT_FOV, landingShot, type Pose } from "../flight/flight";
 
 const VIEWS: { id: View; label: string }[] = [
   { id: "user", label: "User" },
@@ -582,6 +585,24 @@ export default function CubeWall({
   const [flyToken, setFlyToken] = useState(0);
   const activeId = highlightId !== undefined ? highlightId : selected;
 
+  // Flight sim (keyboard only, so not offered on touch screens). While flying, FlyControls replaces OrbitControls.
+  const canFly = useMemo(() => window.matchMedia("(hover: hover) and (pointer: fine)").matches, []);
+  const [flying, setFlying] = useState(false);
+  const [landTarget, setLandTarget] = useState<Vec3 | null>(null);
+  const flightPose = useRef<Pose | null>(null);
+  // Land where flying stopped: the orbit camera circles the point ahead ("Reset view" goes home).
+  const stopFlying = useCallback(() => {
+    const pose = flightPose.current;
+    if (pose) {
+      const land = landingShot(pose, FLIGHT_FOV, FOV);
+      setShot(land);
+      setLandTarget(land.target);
+      focusedRef.current = true;
+      setFocused(true);
+    }
+    setFlying(false);
+  }, []);
+
   useEffect(() => {
     changeRef.current = null;
   }, [extra]);
@@ -733,7 +754,19 @@ export default function CubeWall({
             {phaseText}
           </span>
         )}
-        {focused && (
+        {canFly && (
+          <button
+            type="button"
+            className="cw-focus"
+            aria-pressed={flying}
+            onClick={() => (flying ? stopFlying() : setFlying(true))}
+            title="Fly around the warehouse with WASD and the arrow keys"
+            style={{ ...BAR_BUTTON, background: "transparent", color: theme.bar.text, border: `1px solid ${theme.bar.border}` }}
+          >
+            {flying ? "Stop flying" : "Fly"}
+          </button>
+        )}
+        {focused && !flying && (
           <button
             type="button"
             className="cw-focus"
@@ -805,8 +838,14 @@ export default function CubeWall({
             pickable={!outsider}
           />
 
-          <OrbitControls makeDefault target={home.target} maxPolarAngle={Math.PI / 2.2} />
+          {flying ? (
+            <FlyControls floor={layout.floor} shelfHeight={FRAME_H} poseRef={flightPose} onStop={stopFlying} />
+          ) : (
+            <OrbitControls makeDefault target={landTarget ?? home.target} maxPolarAngle={Math.PI / 2.2} />
+          )}
         </Canvas>
+
+        {flying && <FlightHud onStop={stopFlying} />}
 
         {info && (
           <div style={{ ...CARD, position: "absolute", top: 16, left: 16, maxWidth: 360, pointerEvents: "none" }}>
@@ -844,7 +883,7 @@ export default function CubeWall({
           </div>
         )}
 
-        {!outsider && (
+        {!outsider && !flying && (
           <div
             style={{
               position: "absolute", right: 16, bottom: 16, fontSize: 12,
