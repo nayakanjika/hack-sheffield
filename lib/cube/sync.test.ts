@@ -25,7 +25,7 @@ function fakeChain() {
     const u = new URL(url, "http://local");
     const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
     if (state.offline) throw new TypeError("Failed to fetch");
-    if (state.serverDown) return json({ error: "Couldn't write to Solana." }, 502);
+    if (state.serverDown) return json({ error: "Solana confirmation timed out" }, 504);
     if (state.badRequest) return json({ error: "bad request" }, 400);
     if (u.pathname === "/api/sync" && init?.method === "POST") {
       state.posts++;
@@ -128,12 +128,13 @@ describe("offline queue", () => {
     expect((await syncer.syncStatus()).queued).toBe(false);
   }, 60_000);
 
-  it("also retries on a timer (e.g. Solana was down, not the internet)", async () => {
+  it("Solana failing rejects with the server's message, and still retries on a timer", async () => {
     const chain = fakeChain();
     const { box, log, syncer } = browser(chain, undefined, 50);
     await box.ready;
     chain.state.serverDown = true;
-    expect(await syncer.flushSync()).toMatchObject({ queued: true });
+    await expect(syncer.flushSync()).rejects.toThrow("Solana confirmation timed out");
+    expect((await syncer.syncStatus()).queued).toBe(true);
     chain.state.serverDown = false;
     await waitFor(async () => (await log.unsynced()).length === 0); // nobody called retry: the timer did
     syncer.stop();

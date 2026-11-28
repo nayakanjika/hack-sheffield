@@ -7,8 +7,8 @@ import { createHash } from "node:crypto";
 import {
   Connection,
   Keypair,
+  LAMPORTS_PER_SOL,
   PublicKey,
-  sendAndConfirmTransaction,
   SystemProgram,
   Transaction,
   TransactionInstruction,
@@ -26,6 +26,21 @@ const BOX_LOG_ACCOUNT = disc("account:BoxLog");
 export class SyncConflictError extends Error {
   name = "SyncConflictError";
 }
+
+export class SolanaTimeoutError extends Error {
+  name = "SolanaTimeoutError";
+}
+
+export class LowBalanceError extends Error {
+  name = "LowBalanceError";
+}
+
+/** Hard limit for one /api/sync request. */
+const SYNC_DEADLINE_MS = 25_000;
+/** Don't start another transaction with less time than this left; the browser sends the rest next. */
+const MIN_TIME_PER_TX_MS = 8_000;
+/** Below this the payer can't pay rent as the box grows. */
+const MIN_PAYER_LAMPORTS = 10_000_000; // 0.01 SOL
 
 // ---------- encoding (pure) ----------
 
@@ -132,9 +147,38 @@ export async function lastSignature(address: PublicKey): Promise<string | null> 
   return latest?.signature ?? null;
 }
 
-async function send(ix: TransactionInstruction): Promise<string> {
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Send over HTTP, then confirm by polling every second. (sendAndConfirmTransaction confirms through a
+ * WebSocket subscription, which hangs forever on networks where the WebSocket can't connect.)
+ */
+async function send(ix: TransactionInstruction, deadline: number): Promise<string> {
+  const c = connection();
+  const tx = new Transaction().add(ix);
+  let signature: string;
+  try {
+    signature = await c.sendTransaction(tx, [await payer()]); // sets recentBlockhash + lastValidBlockHeight
+  } catch (e) {
+    if (/insufficient (funds|lamports)/i.test(String(e))) throw await lowBalance();
+    throw e;
+  }
+  const lastValid = BigInt(tx.lastValidBlockHeight!);
+  while (Date.now() < deadline) {
+    const [status] = (await c.getSignatureStatuses([signature])).value;
+    if (status?.err) throw new Error(`Transaction ${signature} failed: ${JSON.stringify(status.err, (_, v) => (typeof v === "bigint" ? String(v) : v))}`);
+    if (status?.confirmationStatus === "confirmed" || status?.confirmationStatus === "finalized") return signature;
+    if ((await c.getBlockHeight("confirmed")) > lastValid) break; // expired: it can't land any more
+    await sleep(1000);
+  }
+  // Safe to retry: the next sync reads the chain's count and skips entries that did land.
+  throw new SolanaTimeoutError("Solana confirmation timed out");
+}
+
+async function lowBalance(): Promise<LowBalanceError> {
   const p = await payer();
-  return sendAndConfirmTransaction(connection(), new Transaction().add(ix), [p], { commitment: "confirmed" });
+  const sol = Number(await connection().getBalance(p.publicKey)) / LAMPORTS_PER_SOL;
+  return new LowBalanceError(`The payer wallet is low on devnet SOL (${sol.toFixed(4)} SOL left). Top up ${p.publicKey.toBase58()}.`);
 }
 
 // One sync per box at a time on this server, so expected_count never races itself.
@@ -147,6 +191,7 @@ const locks = new Map<string, Promise<unknown>>();
 export function syncBox(boxHash: Uint8Array, from: number, entries: BoxEntry[]) {
   const key = Buffer.from(boxHash).toString("hex");
   const run = (locks.get(key) ?? Promise.resolve()).catch(() => {}).then(async () => {
+    const deadline = Date.now() + SYNC_DEADLINE_MS;
     const { address, log } = await readBox(boxHash);
     const signatures: string[] = [];
     const p = await payer();
@@ -157,12 +202,19 @@ export function syncBox(boxHash: Uint8Array, from: number, entries: BoxEntry[]) 
     ];
 
     let count = log?.count ?? 0;
-    if (!log) signatures.push(await send(new TransactionInstruction({ programId: programId(), keys: accounts, data: encodeInitBox(boxHash) })));
     if (from > count) throw new SyncConflictError(`Chain has ${count} entries but this batch starts at ${from}`);
+    const todo = entries.slice(count - from);
+    if (!log || todo.length) {
+      if (Number(await connection().getBalance(p.publicKey)) < MIN_PAYER_LAMPORTS) throw await lowBalance();
+    }
+    if (!log) signatures.push(await send(new TransactionInstruction({ programId: programId(), keys: accounts, data: encodeInitBox(boxHash) }), deadline));
 
-    for (const batch of batches(entries.slice(count - from))) {
+    const start = count;
+    for (const batch of batches(todo)) {
+      // Out of time: return what's done (at least one batch); flushSync sends the rest in its next request.
+      if (count > start && deadline - Date.now() < MIN_TIME_PER_TX_MS) break;
       const data = encodeAppend(boxHash, count, batch);
-      signatures.push(await send(new TransactionInstruction({ programId: programId(), keys: accounts, data })));
+      signatures.push(await send(new TransactionInstruction({ programId: programId(), keys: accounts, data }), deadline));
       count += batch.length;
     }
     return { boxAddress: address.toBase58(), count, signatures };
