@@ -32,6 +32,27 @@
 
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
     sans-serif;
+  --colour-on-focus: #ffffff;
+}
+
+html[data-high-contrast="true"] {
+  --colour-bg: #000000;
+  --colour-surface: #000000;
+  --colour-text: #ffffff;
+  --colour-text-muted: #ffffff;
+  --colour-primary: #ffffff;
+  --colour-primary-hover: #ffffff;
+  --colour-on-primary: #000000;
+  --colour-border: #ffffff;
+  --colour-focus: #ffff00;
+  --colour-on-focus: #000000;
+  --colour-error-bg: #000000;
+  --colour-error-text: #ffffff;
+  --colour-success-text: #ffffff;
+}
+
+html[data-dyslexia-font="true"] body {
+  font-family: var(--font-lexend), var(--font-sans);
 }
 
 *,
@@ -320,6 +341,10 @@ fieldset:disabled .tile {
   cursor: pointer;
 }
 
+fieldset .checkbox {
+  margin-right: var(--space-l);
+}
+
 .checkbox input {
   width: 1.5rem;
   height: 1.5rem;
@@ -435,7 +460,7 @@ button.toggle-on {
   padding: 0 var(--space-s);
   border-radius: var(--radius);
   background: var(--colour-focus);
-  color: #ffffff; /* 4.9:1 on the amber */
+  color: var(--colour-on-focus); /* white on amber 4.9:1, black on yellow in high contrast */
   font-weight: 700;
 }
 

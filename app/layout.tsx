@@ -1,5 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import { Lexend } from "next/font/google";
+import ApplySettings from "@/components/ApplySettings";
 import "./globals.css";
+
+// Only used when the "Dyslexia-friendly font" setting is on.
+const lexend = Lexend({ subsets: ["latin"], variable: "--font-lexend" });
 
 export const metadata: Metadata = {
   title: "Cubicle",
@@ -15,8 +20,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en-GB">
-      <body>{children}</body>
+    <html lang="en-GB" className={lexend.variable}>
+      <body>
+        <ApplySettings />
+        {children}
+      </body>
     </html>
   );
 }
