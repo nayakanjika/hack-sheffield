@@ -26,7 +26,7 @@ export const theme = {
   stickers: { U: "#E9E6DE", D: "#E8B84A", F: "#2E8B6A", B: "#2A5D94", R: "#C7443F", L: "#D9822B" },
 
   // Tiles shown under a letter's cubes when it's selected, hovered or has changes waiting.
-  highlight: { active: "#2A5D94", hover: "#D4A72C", pending: "#D9822B" },
+    highlight: { active: "#2A5D94", hover: "#D4A72C", pending: "#7B5CC4" },
 
   maxStack: 2, // shelves per bay (how high cubes stack)
   perLevel: 4, // cubes per shelf

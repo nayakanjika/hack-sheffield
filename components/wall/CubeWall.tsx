@@ -7,7 +7,7 @@ import * as THREE from "three";
 import type { TreeNode, View } from "./types";
 import {
   BAY_D, BAY_W, computeLayout, FRAME_H, LEVEL_H, MAX_STACK, PITCH, SHELF_BASE,
-  type Bay, type CubeSlot, type Section,
+  type Bay, type CubeSlot, type Section, type WarehouseLayout,
 } from "./layout";
 import { splitMoves } from "./cubeState";
 import CubeField, { CHANGE_STEP, roleColour, STEP } from "./CubeField";
@@ -465,7 +465,7 @@ export default function CubeWall({
   changeToken = 0,
   onChangeDone,
   onOpen,
-  highlightId = null,
+  highlightId,
 }: {
   tree: TreeNode;
   moves: Record<number, string>;
@@ -475,11 +475,23 @@ export default function CubeWall({
   onViewChange?: (view: View) => void;
   changeToken?: number;
   onChangeDone?: () => void;
-  onOpen?: (nodeId: number) => void;
+  onOpen?: (nodeId: number | null) => void;
   highlightId?: number | null;
 }) {
   const outsider = view === "outsider";
-  const layout = useMemo(() => computeLayout(tree), [tree]);
+
+  // Deleting keeps the warehouse size; adding, moving or Play load-in repacks it.
+  const [repackToken, setRepackToken] = useState(0);
+  const previousLayout = useRef<WarehouseLayout | null>(null);
+  const lastRepack = useRef(0);
+  const layout = useMemo(() => {
+    const fresh = repackToken !== lastRepack.current;
+    lastRepack.current = repackToken;
+    const next = computeLayout(tree, fresh ? undefined : previousLayout.current ?? undefined);
+    previousLayout.current = next;
+    return next;
+  }, [tree, repackToken]);
+
   const files = useMemo(() => indexFiles(tree), [tree]);
   const timeline = useMemo(() => buildTimeline(layout.sections, layout.cubes, moves), [layout, moves]);
   const reduceMotion = useMemo(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches, []);
@@ -487,6 +499,7 @@ export default function CubeWall({
     () => homeShot(layout.floor, window.innerWidth / Math.max(1, window.innerHeight - theme.topBarHeight)),
     [layout.floor],
   );
+  const homeRef = useRef(home);
   const signHeight = Math.max(2.4, layout.floor / 26);
 
   const nodeSlots = useMemo(() => {
@@ -567,7 +580,7 @@ export default function CubeWall({
   const [shot, setShot] = useState<Shot>(home);
   const [focused, setFocused] = useState(false);
   const [flyToken, setFlyToken] = useState(0);
-  const activeId = highlightId ?? selected;
+  const activeId = highlightId !== undefined ? highlightId : selected;
 
   useEffect(() => {
     changeRef.current = null;
@@ -577,12 +590,25 @@ export default function CubeWall({
     setHovered(null);
   }, [view]);
 
+  useEffect(() => {
+    homeRef.current = home;
+  }, [home]);
+
   // When the warehouse grows or shrinks, ease the camera out to fit it (unless zoomed in on a letter).
   useEffect(() => {
     if (focusedRef.current) return;
     setShot(home);
     setFlyToken((n) => n + 1);
   }, [home]);
+
+  // Play load-in always starts from the full view of the (freshly repacked) warehouse.
+  useEffect(() => {
+    if (token === 0) return;
+    focusedRef.current = false;
+    setFocused(false);
+    setShot(homeRef.current);
+    setFlyToken((n) => n + 1);
+  }, [token]);
 
   useEffect(() => {
     document.body.style.cursor = hovered !== null ? "pointer" : "auto";
@@ -619,6 +645,7 @@ export default function CubeWall({
     setFlyToken((n) => n + 1);
   };
   const play = () => {
+    setRepackToken((n) => n + 1);
     if (reduceMotion) {
       setPhase("done");
       return;
@@ -730,7 +757,7 @@ export default function CubeWall({
         <Canvas
           camera={{ position: home.camera, fov: FOV, near: 1, far: 5000 }}
           style={{ background: theme.page }}
-          onPointerMissed={() => setSelected(null)}
+          onPointerMissed={() => { setSelected(null); onOpen?.(null); }}
         >
           <hemisphereLight args={["#FFF4E0", "#6F6A62", 0.5]} />
           <ambientLight intensity={0.3} />

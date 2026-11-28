@@ -70,11 +70,12 @@ const MESSAGE: CSSProperties = { padding: 40, fontFamily: theme.font, fontSize: 
 const SHADOW = "0 2px 8px rgba(0, 0, 0, 0.15)";
 const PANEL: CSSProperties = {
   background: theme.card, border: `1px solid ${theme.cardBorder}`, borderRadius: 8, padding: 12,
-  display: "flex", flexDirection: "column", gap: 6, fontSize: 13, color: theme.text, width: 240, boxShadow: SHADOW,
+  display: "flex", flexDirection: "column", gap: 6, fontSize: 13, color: theme.text, width: 260, boxShadow: SHADOW,
 };
 const BUTTON: CSSProperties = {
   padding: "7px 10px", borderRadius: 6, border: `1px solid ${theme.cardBorder}`, background: theme.card,
   fontFamily: theme.font, fontSize: 13, color: theme.text, cursor: "pointer", textAlign: "left",
+  overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
 };
 const ADD_BUTTON: CSSProperties = { ...BUTTON, background: theme.bar.bg, color: theme.bar.text, border: "none", fontWeight: 600 };
 const DEMO_TOGGLE: CSSProperties = {
@@ -110,6 +111,15 @@ function filesIn(node: TreeNode): TreeNode[] {
   return node.kind === "file" ? [node] : node.children.flatMap(filesIn);
 }
 
+function findFile(root: TreeNode, id: number | null): TreeNode | undefined {
+  return id === null ? undefined : filesIn(root).find((f) => f.id === id);
+}
+
+// The top-level drawer a letter lives in (letters in subfolders count towards their top drawer).
+function topFolderOf(root: TreeNode, id: number): TreeNode | undefined {
+  return root.children.find((c) => c.kind === "folder" && filesIn(c).some((f) => f.id === id));
+}
+
 // The top-level drawer whose name matches the letter's drawer, or the first drawer.
 function folderFor(root: TreeNode, drawer: string): TreeNode | undefined {
   const folders = root.children.filter((c) => c.kind === "folder");
@@ -123,7 +133,8 @@ function newId() {
 
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-type Pick = (root: TreeNode) => { nodeId: number; change: Change } | null;
+// Works out the change for the selected letter, or null if there's nothing to change.
+type Build = (root: TreeNode, letter: TreeNode) => Change | null;
 
 export default function WarehousePage() {
   const [tree, setTree] = useState<TreeNode | null>(null);
@@ -135,6 +146,7 @@ export default function WarehousePage() {
   const [playing, setPlaying] = useState(false);
   const [view, setView] = useState<View>("user");
   const [demoOpen, setDemoOpen] = useState(false);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const demoIndex = useRef(0);
@@ -144,17 +156,31 @@ export default function WarehousePage() {
     setTree(loadedTree);
     setMoves(groupMoves(log));
     setUnsynced(unsyncedPositions(log));
+    // Forget the selection if that letter no longer exists (for example, it was deleted).
+    setSelectedId((prev) => (findFile(loadedTree, prev) ? prev : null));
   }, []);
 
   useEffect(() => {
     reload().catch((e: unknown) => setError(messageOf(e)));
   }, [reload]);
 
-  async function makeChange(label: string, pick: Pick) {
-    if (playing) return;
-    const picked = pick(await loadTree());
-    if (!picked) return;
-    const { entries } = await applyChange(picked.nodeId, picked.change);
+  // Every demo change acts on the letter selected right now, and only that letter.
+  // Returns true if a change was made.
+  async function changeSelected(done: string, build: Build): Promise<boolean> {
+    if (playing) return false;
+    const id = selectedId;
+    const root = await loadTree();
+    const letter = findFile(root, id);
+    if (!letter) {
+      setNotice("Click a letter first, then choose what to do with it");
+      return false;
+    }
+    const change = build(root, letter);
+    if (!change) {
+      setNotice(`Nothing to change on ${letter.name}`);
+      return false;
+    }
+    const { entries } = await applyChange(letter.id, change);
     setExtra((prev) => {
       const next = { ...prev };
       for (const e of entries) {
@@ -162,8 +188,10 @@ export default function WarehousePage() {
       }
       return next;
     });
-    setPending((prev) => [...prev, label]);
+    setPending((prev) => [...prev, `${letter.name} ${done}`]);
+    setNotice(null);
     setUnsynced(unsyncedPositions(await getLog()));
+    return true;
   }
 
   async function addLetter() {
@@ -194,35 +222,33 @@ export default function WarehousePage() {
     setUnsynced(unsyncedPositions(await getLog()));
   }
 
-  const tickTodo = () =>
-    makeChange("to-do ticked", (root) => {
-      for (const f of filesIn(root)) {
-        const index = f.status?.todosDone.findIndex((done) => !done) ?? -1;
-        if (index >= 0) return { nodeId: f.id, change: { type: "todo", index, done: true } };
-      }
-      return null;
-    });
-
-  const moveLetter = () =>
-    makeChange("letter moved", (root) => {
-      const folders = root.children.filter((c) => c.kind === "folder");
-      const from = folders.find((f) => f.children.some((c) => c.kind === "file"));
-      if (!from) return null;
-      const to = folders[(folders.indexOf(from) + 1) % folders.length];
-      const letter = from.children.find((c) => c.kind === "file");
-      return letter && to !== from ? { nodeId: letter.id, change: { type: "move", parentId: to.id } } : null;
-    });
-
-  const deleteLetter = () =>
-    makeChange("letter deleted", (root) => {
-      const all = filesIn(root);
-      const last = all[all.length - 1];
-      return last ? { nodeId: last.id, change: { type: "delete" } } : null;
-    });
-
   const play = () => {
     setPlaying(true);
     setPlayToken((n) => n + 1);
+  };
+
+  const tickTodo = () =>
+    changeSelected("to-do ticked", (_root, letter) => {
+      const index = letter.status?.todosDone.findIndex((done) => !done) ?? -1;
+      return index >= 0 ? { type: "todo", index, done: true } : null;
+    });
+
+  const moveLetter = () =>
+    changeSelected("moved", (root, letter) => {
+      const folders = root.children.filter((c) => c.kind === "folder");
+      if (folders.length < 2) return null;
+      const from = topFolderOf(root, letter.id);
+      const to = folders[(folders.indexOf(from ?? folders[0]) + 1) % folders.length];
+      return { type: "move", parentId: to.id };
+    });
+
+  // Delete happens straight away: the header cube twists, then the letter leaves the shelf.
+  const deleteLetter = async () => {
+    const done = await changeSelected("deleted", () => ({ type: "delete" }));
+    if (done) {
+      setSelectedId(null);
+      play();
+    }
   };
 
   const onChangeDone = useCallback(() => {
@@ -238,6 +264,9 @@ export default function WarehousePage() {
 
   const waiting = Object.keys(unsynced).length;
   const addBlocked = playing || pending.length > 0;
+  const selected = findFile(tree, selectedId);
+  const target = selected ? `: ${selected.name}` : "";
+  const letterButton: CSSProperties = { ...BUTTON, opacity: selected ? 1 : 0.55 };
 
   return (
     <main style={{ position: "relative", width: "100vw", height: "100vh", fontFamily: theme.font }}>
@@ -250,6 +279,8 @@ export default function WarehousePage() {
         onViewChange={setView}
         changeToken={playToken}
         onChangeDone={onChangeDone}
+        highlightId={selectedId}
+        onOpen={setSelectedId}
       />
 
       <div
@@ -260,7 +291,10 @@ export default function WarehousePage() {
       >
         {demoOpen && (
           <div id="demo-controls" style={PANEL}>
-            <div style={{ fontWeight: 600, marginBottom: 2 }}>Try a change</div>
+            <div style={{ fontWeight: 600 }}>Try a change</div>
+            <div style={{ color: theme.textMuted, fontSize: 12, marginBottom: 2 }}>
+              {selected ? `Selected: ${selected.name}` : "Click a letter to choose which one to change"}
+            </div>
             <button
               type="button"
               className="cw-focus"
@@ -271,9 +305,9 @@ export default function WarehousePage() {
             >
               Add a letter
             </button>
-            <button type="button" className="cw-focus" style={BUTTON} onClick={tickTodo}>Tick a to-do</button>
-            <button type="button" className="cw-focus" style={BUTTON} onClick={moveLetter}>Move a letter</button>
-            <button type="button" className="cw-focus" style={BUTTON} onClick={deleteLetter}>Delete a letter</button>
+            <button type="button" className="cw-focus" style={letterButton} onClick={tickTodo}>Tick a to-do{target}</button>
+            <button type="button" className="cw-focus" style={letterButton} onClick={moveLetter}>Move{target}</button>
+            <button type="button" className="cw-focus" style={letterButton} onClick={deleteLetter}>Delete{target}</button>
             <button
               type="button"
               className="cw-focus"
