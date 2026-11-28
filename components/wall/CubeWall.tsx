@@ -23,6 +23,23 @@ const CARD: CSSProperties = {
   background: "#FFFFFF", border: "1px solid #D3D1C7", borderRadius: 10, padding: "10px 14px",
   font: "14px sans-serif", color: "#2C2C2A", boxShadow: "0 2px 8px rgba(0, 0, 0, 0.08)",
 };
+const DARK_BUTTON: CSSProperties = {
+  background: "#1F1E1C", color: "#FFFFFF", border: "none", borderRadius: 8,
+  padding: "8px 14px", font: "500 14px sans-serif", cursor: "pointer",
+};
+const LIGHT_BUTTON: CSSProperties = {
+  background: "#FFFFFF", color: "#2C2C2A", border: "1px solid #D3D1C7", borderRadius: 8,
+  padding: "8px 14px", font: "500 14px sans-serif", cursor: "pointer",
+};
+
+// How long each part of the load-in takes, however many letters there are.
+const ZONES_TIME = 1.5;
+const PLACE_TIME = 3;
+const ENCRYPT_SPREAD = 2;
+
+type Vec3 = [number, number, number];
+type Shot = { target: Vec3; camera: Vec3 };
+const HOME: Shot = { target: [0, 4, 0], camera: [0, 90, 110] };
 
 type StartRef = { current: number | null };
 
@@ -104,8 +121,9 @@ interface Timeline {
 
 function buildTimeline(zones: Zone[], pallets: Pallet[], cubes: CubeSlot[], moves: Record<number, string>): Timeline {
   const zone = new Map<number, number>();
-  zones.forEach((z, i) => zone.set(z.id, i * 0.5));
-  const placingFrom = zones.length * 0.5 + 0.7;
+  const zoneStep = zones.length ? ZONES_TIME / zones.length : 0;
+  zones.forEach((z, i) => zone.set(z.id, i * zoneStep));
+  const placingFrom = ZONES_TIME + 0.5;
 
   const byPallet = new Map<number, CubeSlot[]>();
   for (const c of cubes) {
@@ -116,20 +134,24 @@ function buildTimeline(zones: Zone[], pallets: Pallet[], cubes: CubeSlot[], move
 
   const pallet = new Map<number, number>();
   const drop = new Map<number, number>();
-  let cursor = placingFrom;
-  for (const p of pallets) {
-    pallet.set(p.id, cursor);
+  const palletStep = pallets.length ? PLACE_TIME / pallets.length : 0;
+  pallets.forEach((p, j) => {
+    const start = placingFrom + j * palletStep;
+    pallet.set(p.id, start);
     const list = byPallet.get(p.id) ?? [];
-    list.forEach((c, k) => drop.set(c.position, cursor + 0.3 + k * 0.05));
-    cursor += 0.3 + list.length * 0.05 + 0.15;
-  }
+    const cubeStep = list.length ? Math.min(0.05, 0.8 / list.length) : 0;
+    list.forEach((c, k) => drop.set(c.position, start + 0.3 + k * cubeStep));
+  });
 
-  const encryptFrom = cursor + 0.6;
+  const encryptFrom = placingFrom + PLACE_TIME + 1.1;
   const scramble = new Map<number, number>();
+  const encryptStep = pallets.length ? ENCRYPT_SPREAD / pallets.length : 0;
   let end = encryptFrom;
   pallets.forEach((p, j) => {
-    (byPallet.get(p.id) ?? []).forEach((c, k) => {
-      const start = encryptFrom + j * 0.5 + k * 0.04;
+    const list = byPallet.get(p.id) ?? [];
+    const cubeStep = list.length ? Math.min(0.04, 0.5 / list.length) : 0;
+    list.forEach((c, k) => {
+      const start = encryptFrom + j * encryptStep + k * cubeStep;
       scramble.set(c.position, start);
       end = Math.max(end, start + splitMoves(moves[c.position] ?? "").length * STEP);
     });
@@ -141,9 +163,10 @@ function buildTimeline(zones: Zone[], pallets: Pallet[], cubes: CubeSlot[], move
 interface PickHandlers {
   onHover: (id: number | null) => void;
   onSelect: (id: number) => void;
+  onFocus: (id: number) => void;
 }
 
-function pickProps(id: number, { onHover, onSelect }: PickHandlers) {
+function pickProps(id: number, { onHover, onSelect, onFocus }: PickHandlers) {
   return {
     onPointerOver: (e: ThreeEvent<PointerEvent>) => {
       e.stopPropagation();
@@ -153,6 +176,10 @@ function pickProps(id: number, { onHover, onSelect }: PickHandlers) {
     onClick: (e: ThreeEvent<MouseEvent>) => {
       e.stopPropagation();
       onSelect(id);
+    },
+    onDoubleClick: (e: ThreeEvent<MouseEvent>) => {
+      e.stopPropagation();
+      onFocus(id);
     },
   };
 }
@@ -201,6 +228,39 @@ function ChangeDirector({
       finished.current = true;
       onDone?.();
     }
+  });
+  return null;
+}
+
+// Flies the camera smoothly to a new shot each time `token` goes up.
+function CameraRig({ shot, token, reduceMotion }: { shot: Shot; token: number; reduceMotion: boolean }) {
+  const camera = useThree((s) => s.camera);
+  const clock = useThree((s) => s.clock);
+  const controls = useThree((s) => s.controls) as unknown as { target: THREE.Vector3; update: () => void } | null;
+  const flight = useRef<{
+    fromCamera: THREE.Vector3; fromTarget: THREE.Vector3;
+    toCamera: THREE.Vector3; toTarget: THREE.Vector3; start: number;
+  } | null>(null);
+
+  useEffect(() => {
+    if (token === 0 || !controls) return;
+    flight.current = {
+      fromCamera: camera.position.clone(),
+      fromTarget: controls.target.clone(),
+      toCamera: new THREE.Vector3(...shot.camera),
+      toTarget: new THREE.Vector3(...shot.target),
+      start: clock.elapsedTime,
+    };
+  }, [token, shot, controls, camera, clock]);
+
+  useFrame((state) => {
+    const f = flight.current;
+    if (!f || !controls) return;
+    const p = reduceMotion ? 1 : ease(progress(state.clock.elapsedTime, f.start, 1.2));
+    camera.position.lerpVectors(f.fromCamera, f.toCamera, p);
+    controls.target.lerpVectors(f.fromTarget, f.toTarget, p);
+    controls.update();
+    if (p >= 1) flight.current = null;
   });
   return null;
 }
@@ -388,6 +448,8 @@ export default function CubeWall({
   const [phase, setPhase] = useState<string | null>(null);
   const [hovered, setHovered] = useState<number | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
+  const [shot, setShot] = useState<Shot>(HOME);
+  const [flyToken, setFlyToken] = useState(0);
   const activeId = highlightId ?? selected;
 
   useEffect(() => {
@@ -409,6 +471,20 @@ export default function CubeWall({
     setSelected(id);
     onOpen?.(id);
   };
+  const flyTo = (id: number) => {
+    const p = layout.pallets.find((pallet) => pallet.id === id);
+    if (!p) return;
+    const cx = (p.x0 + p.x1) / 2;
+    const cz = (p.z0 + p.z1) / 2;
+    const dist = Math.max(p.x1 - p.x0, p.z1 - p.z0) * 1.1 + 10;
+    setShot({ target: [cx, ZONE_TOP + PALLET_H, cz], camera: [cx, dist * 0.8, cz + dist] });
+    setFlyToken((n) => n + 1);
+    select(id);
+  };
+  const resetView = () => {
+    setShot(HOME);
+    setFlyToken((n) => n + 1);
+  };
   const play = () => {
     if (reduceMotion) {
       setPhase("done");
@@ -426,7 +502,7 @@ export default function CubeWall({
     return ps.length ? `#${z.id} · pos ${Math.min(...ps)}–${Math.max(...ps)}` : `#${z.id}`;
   };
 
-  const handlers: PickHandlers = { onHover: setHovered, onSelect: select };
+  const handlers: PickHandlers = { onHover: setHovered, onSelect: select, onFocus: flyTo };
   const shownId = hovered ?? activeId;
   const shown = shownId !== null ? files.get(shownId) : undefined;
   const info = !outsider && shown ? infoFor(shown) : null;
@@ -435,7 +511,7 @@ export default function CubeWall({
   return (
     <div style={{ position: "relative", width: "100%", height: "100%" }}>
       <Canvas
-        camera={{ position: [0, 90, 110], fov: 38 }}
+        camera={{ position: HOME.camera, fov: 38 }}
         style={{ background: "#F6F5F1" }}
         onPointerMissed={() => setSelected(null)}
       >
@@ -443,6 +519,7 @@ export default function CubeWall({
         <directionalLight position={[40, 90, 60]} intensity={0.9} />
         <Director token={token} startRef={startRef} timeline={timeline} onPhase={setPhase} />
         <ChangeDirector token={changeToken} changeRef={changeRef} end={changePlan.end} onDone={onChangeDone} />
+        <CameraRig shot={shot} token={flyToken} reduceMotion={reduceMotion} />
 
         <mesh position={[0, -0.3, 0]}>
           <boxGeometry args={[FLOOR_W + 8, 0.6, FLOOR_D + 8]} />
@@ -480,10 +557,12 @@ export default function CubeWall({
           reduceMotion={reduceMotion}
           onHover={setHovered}
           onSelect={select}
+          onFocus={flyTo}
+          onBorn={outsider ? undefined : flyTo}
           pickable={!outsider}
         />
 
-        <OrbitControls target={[0, 4, 0]} maxPolarAngle={Math.PI / 2.2} />
+        <OrbitControls makeDefault target={HOME.target} maxPolarAngle={Math.PI / 2.2} />
       </Canvas>
 
       {info && (
@@ -522,14 +601,12 @@ export default function CubeWall({
               {phaseText}
             </span>
           )}
-          <button
-            type="button"
-            onClick={play}
-            style={{
-              background: "#1F1E1C", color: "#FFFFFF", border: "none", borderRadius: 8,
-              padding: "8px 14px", font: "500 14px sans-serif", cursor: "pointer",
-            }}
-          >
+          {shot !== HOME && (
+            <button type="button" onClick={resetView} style={LIGHT_BUTTON}>
+              Reset view
+            </button>
+          )}
+          <button type="button" onClick={play} style={DARK_BUTTON}>
             Play load-in
           </button>
         </div>
@@ -547,6 +624,17 @@ export default function CubeWall({
           </div>
         )}
       </div>
+
+      {!outsider && (
+        <div
+          style={{
+            position: "absolute", right: 16, bottom: 16, font: "12px sans-serif",
+            color: "#5F5E5A", pointerEvents: "none",
+          }}
+        >
+          Double-click a letter to fly in
+        </div>
+      )}
 
       {!outsider && (
         <ul style={SR_ONLY} aria-label="Letters in the warehouse">

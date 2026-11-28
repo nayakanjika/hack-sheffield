@@ -8,6 +8,7 @@ import { applyMove, CUBIES, parseMove, solvedState, splitMoves, STICKERS_PER_CUB
 
 export const STEP = 0.06;
 export const CHANGE_STEP = 0.3;
+const NEW_STEP = 0.12;
 
 // Colours for Chris's cube roles. Any role not listed here gets a spare colour.
 const KNOWN_ROLES: Record<string, string> = {
@@ -65,6 +66,7 @@ interface Plan { base: string[]; extra: string[]; all: string[]; drop: number; s
 interface Anim {
   state: CubeState; applied: string[];
   x: number; y: number; z: number; size: number;
+  born: number | null; // set for cubes that appear after the warehouse has loaded
   last: number[];
 }
 
@@ -86,7 +88,7 @@ function catchUp(anim: Anim, all: string[], step: number) {
 
 export default function CubeField({
   slots, moves, extra, drops, scrambles, delays, startRef, changeRef,
-  showRole, unsynced, reduceMotion, onHover, onSelect, pickable,
+  showRole, unsynced, reduceMotion, onHover, onSelect, onFocus, onBorn, pickable,
 }: {
   slots: CubeSlot[];
   moves: Record<number, string>;
@@ -101,6 +103,8 @@ export default function CubeField({
   reduceMotion: boolean;
   onHover: (nodeId: number | null) => void;
   onSelect: (nodeId: number) => void;
+  onFocus?: (nodeId: number) => void;
+  onBorn?: (nodeId: number) => void;
   pickable: boolean;
 }) {
   const n = slots.length;
@@ -111,6 +115,7 @@ export default function CubeField({
   const shellRef = useRef<THREE.InstancedMesh>(null);
   const anims = useRef(new Map<number, Anim>());
   const force = useRef(true);
+  const ready = useRef(false);
   const hoverId = useRef<number | null>(null);
 
   const plans = useMemo<Plan[]>(
@@ -166,17 +171,31 @@ export default function CubeField({
     const forced = force.current;
     force.current = false;
     let changed = false;
+    let bornCount = 0;
+    let bornNode: number | null = null;
 
     slots.forEach((slot, i) => {
       const plan = plans[i];
       let anim = anims.current.get(slot.position);
       if (!anim) {
-        anim = { state: solvedState(), applied: [], x: slot.x, y: slot.y, z: slot.z, size: slot.size, last: [] };
+        const born = ready.current ? elapsed + bornCount++ * 0.03 : null;
+        if (born !== null && bornNode === null) bornNode = slot.nodeId;
+        anim = { state: solvedState(), applied: [], x: slot.x, y: slot.y, z: slot.z, size: slot.size, born, last: [] };
         anims.current.set(slot.position, anim);
       }
 
-      const d = ease(progress(t, plan.drop, 0.3));
-      let total = Math.min(plan.base.length, Math.max(0, (t - plan.scramble) / STEP));
+      // New cubes run on their own clock, unless the full load-in is replayed after they arrived.
+      const ownClock = anim.born !== null && (startRef.current === null || startRef.current < anim.born);
+      let d: number;
+      let total: number;
+      if (ownClock) {
+        const tb = elapsed - (anim.born as number);
+        d = ease(progress(tb, 0, 0.4));
+        total = Math.min(plan.base.length, Math.max(0, (tb - 0.7) / NEW_STEP));
+      } else {
+        d = ease(progress(t, plan.drop, 0.3));
+        total = Math.min(plan.base.length, Math.max(0, (t - plan.scramble) / STEP));
+      }
       if (total >= plan.base.length && plan.extra.length && changeRef.current !== null) {
         total += Math.min(plan.extra.length, Math.max(0, (elapsed - changeRef.current - plan.delay) / CHANGE_STEP));
       }
@@ -227,18 +246,23 @@ export default function CubeField({
       shells.setMatrixAt(i, worldMatrix.compose(vec.set(anim.x, y, anim.z), NO_ROTATION, scaleVec.setScalar(misty ? full : 0.0001)));
     });
 
+    ready.current = true;
     if (changed) {
       for (const mesh of [bodies, stickers, pick, plates, shells]) mesh.instanceMatrix.needsUpdate = true;
       pick.boundingSphere = null;
       pick.boundingBox = null;
     }
+    if (bornNode !== null) onBorn?.(bornNode);
   });
+
+  const nodeAt = (instanceId: number | undefined) =>
+    instanceId === undefined ? undefined : slots[instanceId]?.nodeId;
 
   const pickHandlers = pickable
     ? {
         onPointerMove: (e: ThreeEvent<PointerEvent>) => {
           e.stopPropagation();
-          const id = e.instanceId === undefined ? null : slots[e.instanceId]?.nodeId ?? null;
+          const id = nodeAt(e.instanceId) ?? null;
           if (id !== hoverId.current) {
             hoverId.current = id;
             onHover(id);
@@ -250,8 +274,13 @@ export default function CubeField({
         },
         onClick: (e: ThreeEvent<MouseEvent>) => {
           e.stopPropagation();
-          const id = e.instanceId === undefined ? undefined : slots[e.instanceId]?.nodeId;
+          const id = nodeAt(e.instanceId);
           if (id !== undefined) onSelect(id);
+        },
+        onDoubleClick: (e: ThreeEvent<MouseEvent>) => {
+          e.stopPropagation();
+          const id = nodeAt(e.instanceId);
+          if (id !== undefined) onFocus?.(id);
         },
       }
     : {};
