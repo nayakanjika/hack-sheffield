@@ -53,5 +53,5 @@ function LetterLoader() {
     );
   }
 
-  return <LetterView key={letter.record.id} record={letter.record} />;
+  return <LetterView key={letter.record.id} letter={letter} />;
 }

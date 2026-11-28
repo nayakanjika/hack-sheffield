@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { approveLetter, type ApproveEdits } from "@/lib/api";
 import { dateInWords, readableLetterType } from "@/lib/format";
-import { fileLetter } from "@/lib/letters";
+import { fileLetter, folderForDrawer } from "@/lib/letters";
 import { drawers } from "@/lib/modes";
 import {
   clearPending,
@@ -96,7 +96,7 @@ function ApproveForm({ pending, fromReady }: { pending: Pending; fromReady: bool
       );
       if (!("record" in result)) throw new Error("Letter was not approved");
 
-      await fileLetter(result.record);
+      await fileLetter(result.record, await folderForDrawer(result.record.drawer));
       finish();
       router.push(`/letter?id=${result.record.id}`);
     } catch (error) {

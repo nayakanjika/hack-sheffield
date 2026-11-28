@@ -4,7 +4,13 @@ import Link from "next/link";
 import { useState } from "react";
 import PlayAloud from "@/components/PlayAloud";
 import { dateInWords, readableLetterType, timeLeftInWords } from "@/lib/format";
-import { applyChange, type LetterChange } from "@/lib/letters";
+import {
+  applyChange,
+  flushSync,
+  folderForDrawer,
+  type Change,
+  type LoadedLetter,
+} from "@/lib/letters";
 import { drawerLabel, drawers } from "@/lib/modes";
 import type { DrawerKey, Flag, FormItem, LetterRecord } from "@/lib/types";
 
@@ -64,26 +70,30 @@ function FlagBlock({ flag, lang }: { flag: Flag; lang: string }) {
   );
 }
 
-export default function LetterView({ record }: { record: LetterRecord }) {
-  const [done, setDone] = useState<boolean[]>(() => record.todos.map(() => false));
+export default function LetterView({ letter }: { letter: LoadedLetter }) {
+  const { record, node } = letter;
+  const [done, setDone] = useState<boolean[]>(
+    () => node.status?.todosDone ?? record.todos.map(() => false),
+  );
   const [pending, setPending] = useState(0);
   const [moveTo, setMoveTo] = useState<DrawerKey>(record.drawer);
 
   const deadlineWords = dateInWords(record.deadline);
   const timeLeft = timeLeftInWords(record.deadline);
 
-  async function change(c: LetterChange) {
-    await applyChange(record.id, c);
+  async function change(c: Change) {
+    await applyChange(node.id, c);
     setPending((n) => n + 1);
   }
 
   function toggleTodo(index: number, value: boolean) {
     setDone((prev) => prev.map((d, i) => (i === index ? value : d)));
-    void change({ kind: "todoDone", index, done: value });
+    void change({ type: "todo", index, done: value });
   }
 
-  function playChange() {
-    // TODO: hand pending changes to Person 4's CubeWall animation.
+  async function playChange() {
+    // "Play": hands the pending cube twists on (flushSync). TODO: animate them on Person 4's CubeWall.
+    await flushSync();
     setPending(0);
   }
 
@@ -204,7 +214,7 @@ export default function LetterView({ record }: { record: LetterRecord }) {
             className="secondary"
             disabled={moveTo === record.drawer}
             onClick={() =>
-              change({ kind: "moveDrawer", drawer: moveTo })
+              void folderForDrawer(moveTo).then((parentId) => change({ type: "move", parentId }))
             }
           >
             Move
@@ -214,14 +224,14 @@ export default function LetterView({ record }: { record: LetterRecord }) {
           <button
             type="button"
             className="secondary"
-            onClick={() => change({ kind: "markRead" })}
+            onClick={() => change({ type: "read" })}
           >
             Mark as read
           </button>
           <button
             type="button"
             className="secondary"
-            onClick={() => change({ kind: "archive" })}
+            onClick={() => change({ type: "archive" })}
           >
             Archive
           </button>
