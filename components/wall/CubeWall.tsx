@@ -11,6 +11,8 @@ import { applyMoves, faceTextures, solvedCube } from "./cubeState";
 const ZONE_COLOURS = ["#9FE1CB", "#CECBF6", "#F4C0D1", "#F5C4B3", "#B5D4F4", "#C0DD97"];
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const STEP = 0.06;
+const CHANGE_STEP = 0.12;
+const NO_EXTRA: Record<number, string> = {};
 const SR_ONLY: CSSProperties = {
   position: "absolute", width: 1, height: 1, padding: 0, margin: -1,
   overflow: "hidden", clip: "rect(0, 0, 0, 0)", whiteSpace: "nowrap", border: 0,
@@ -55,7 +57,7 @@ function describe({ node, folderName }: FileInfo) {
   const due = deadline
     ? `due ${new Date(deadline).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}`
     : "no deadline";
-  const count = node.record?.warnings ?? 0;
+  const count = (node.record?.flags ?? []).filter((f) => f.severity === "warning").length;
   const warnings = count ? ` · ${count} warning${count > 1 ? "s" : ""}` : "";
   return { title: `${folderName} › ${node.name}`, detail: `${node.ownCubes} cubes · ${due}${warnings}` };
 }
@@ -152,6 +154,27 @@ function Director({
   return null;
 }
 
+function ChangeDirector({
+  token, changeRef, end, onDone,
+}: { token: number; changeRef: StartRef; end: number; onDone?: () => void }) {
+  const clock = useThree((s) => s.clock);
+  const finished = useRef(true);
+  useEffect(() => {
+    if (token > 0) {
+      changeRef.current = clock.elapsedTime;
+      finished.current = false;
+    }
+  }, [token, clock, changeRef]);
+  useFrame((state) => {
+    if (finished.current || changeRef.current === null) return;
+    if (state.clock.elapsedTime - changeRef.current > end) {
+      finished.current = true;
+      onDone?.();
+    }
+  });
+  return null;
+}
+
 function Label({ text, position }: { text: string; position: [number, number, number] }) {
   const { texture, aspect } = useMemo(() => {
     const canvas = document.createElement("canvas");
@@ -210,8 +233,11 @@ function ZoneFloor({ zone, start, startRef }: { zone: Zone; start: number; start
 }
 
 function PalletMesh({
-  pallet, start, startRef, isActive, isHovered, handlers,
-}: { pallet: Pallet; start: number; startRef: StartRef; isActive: boolean; isHovered: boolean; handlers: PickHandlers }) {
+  pallet, start, startRef, isActive, isHovered, isPending, handlers,
+}: {
+  pallet: Pallet; start: number; startRef: StartRef;
+  isActive: boolean; isHovered: boolean; isPending: boolean; handlers: PickHandlers;
+}) {
   const ref = useRef<THREE.Mesh>(null);
   useFrame((state) => {
     const e = ease(progress(timeNow(startRef, state.clock.elapsedTime), start, 0.3));
@@ -220,6 +246,7 @@ function PalletMesh({
       ref.current.visible = e > 0;
     }
   });
+  const emissive = isActive ? "#185FA5" : isHovered ? "#6B4A12" : isPending ? "#EF9F27" : "#000000";
   return (
     <mesh
       ref={ref}
@@ -227,47 +254,71 @@ function PalletMesh({
       {...pickProps(pallet.id, handlers)}
     >
       <boxGeometry args={[pallet.x1 - pallet.x0, PALLET_H, pallet.z1 - pallet.z0]} />
-      <meshStandardMaterial
-        color="#BA7517"
-        emissive={isActive ? "#185FA5" : isHovered ? "#6B4A12" : "#000000"}
-        emissiveIntensity={isActive ? 0.8 : 0.5}
-      />
+      <meshStandardMaterial color="#BA7517" emissive={emissive} emissiveIntensity={isActive ? 0.8 : 0.5} />
     </mesh>
   );
 }
 
 function Cube({
-  slot, moves, drop, scramble, startRef, handlers,
-}: { slot: CubeSlot; moves: string; drop: number; scramble: number; startRef: StartRef; handlers: PickHandlers }) {
+  slot, moves, extra, drop, scramble, changeDelay, startRef, changeRef, handlers,
+}: {
+  slot: CubeSlot; moves: string; extra: string; drop: number; scramble: number; changeDelay: number;
+  startRef: StartRef; changeRef: StartRef; handlers: PickHandlers;
+}) {
   const ref = useRef<THREE.Mesh>(null);
   const list = useMemo(() => splitMoves(moves), [moves]);
+  const extraList = useMemo(() => splitMoves(extra), [extra]);
+  const all = useMemo(() => [...list, ...extraList], [list, extraList]);
   const finalMaterials = useMemo(() => materialsFor(list, list.length), [list]);
   const shownSteps = useRef(list.length);
   const tempMaterials = useRef<THREE.Material[] | null>(null);
 
+  useEffect(() => {
+    shownSteps.current = list.length;
+    if (tempMaterials.current) {
+      disposeMaterials(tempMaterials.current);
+      tempMaterials.current = null;
+    }
+  }, [finalMaterials, list.length]);
+
   useFrame((state) => {
     const mesh = ref.current;
     if (!mesh) return;
-    const t = timeNow(startRef, state.clock.elapsedTime);
+    const elapsed = state.clock.elapsedTime;
+    const t = timeNow(startRef, elapsed);
     const d = ease(progress(t, drop, 0.3));
-    const steps = Math.min(list.length, Math.max(0, Math.floor((t - scramble) / STEP)));
-    const scrambling = steps > 0 && steps < list.length;
-    const pulse = scrambling ? 1 + 0.08 * Math.sin(((t - scramble) / STEP) * Math.PI) ** 2 : 1;
+    const baseSteps = Math.min(list.length, Math.max(0, Math.floor((t - scramble) / STEP)));
+
+    let extraSteps = 0;
+    let changeTime = 0;
+    if (extraList.length && changeRef.current !== null && baseSteps === list.length) {
+      changeTime = elapsed - changeRef.current - changeDelay;
+      extraSteps = Math.min(extraList.length, Math.max(0, Math.floor(changeTime / CHANGE_STEP)));
+    }
+
+    const scrambling = baseSteps > 0 && baseSteps < list.length;
+    const changing = extraSteps > 0 && extraSteps < extraList.length;
+    const pulse = scrambling
+      ? 1 + 0.08 * Math.sin(((t - scramble) / STEP) * Math.PI) ** 2
+      : changing
+        ? 1 + 0.15 * Math.sin((changeTime / CHANGE_STEP) * Math.PI) ** 2
+        : 1;
 
     mesh.visible = d > 0;
     mesh.scale.setScalar(CUBE * Math.max(d, 0.001) * pulse);
     mesh.position.y = slot.y + 6 * (1 - d);
 
-    if (steps !== shownSteps.current) {
-      shownSteps.current = steps;
+    const shown = baseSteps + extraSteps;
+    if (shown !== shownSteps.current) {
+      shownSteps.current = shown;
       if (tempMaterials.current) {
         disposeMaterials(tempMaterials.current);
         tempMaterials.current = null;
       }
-      if (steps === list.length) {
+      if (shown === list.length) {
         mesh.material = finalMaterials;
       } else {
-        tempMaterials.current = materialsFor(list, steps);
+        tempMaterials.current = materialsFor(all, shown);
         mesh.material = tempMaterials.current;
       }
     }
@@ -288,11 +339,17 @@ function Cube({
 export default function CubeWall({
   tree,
   moves,
+  extra = NO_EXTRA,
+  changeToken = 0,
+  onChangeDone,
   onOpen,
   highlightId = null,
 }: {
   tree: TreeNode;
   moves: Record<number, string>;
+  extra?: Record<number, string>;
+  changeToken?: number;
+  onChangeDone?: () => void;
   onOpen?: (nodeId: number) => void;
   highlightId?: number | null;
 }) {
@@ -302,12 +359,33 @@ export default function CubeWall({
     () => buildTimeline(layout.zones, layout.pallets, layout.cubes, moves),
     [layout, moves],
   );
+  const changePlan = useMemo(() => {
+    const delays = new Map<number, number>();
+    let end = 0;
+    Object.entries(extra).forEach(([position, mv], i) => {
+      const delay = i * 0.4;
+      delays.set(Number(position), delay);
+      end = Math.max(end, delay + splitMoves(mv).length * CHANGE_STEP);
+    });
+    return { delays, end: end + 0.4 };
+  }, [extra]);
+  const pendingNodes = useMemo(() => {
+    const nodes = new Set<number>();
+    for (const c of layout.cubes) if (extra[c.position]) nodes.add(c.nodeId);
+    return nodes;
+  }, [layout, extra]);
+
   const startRef = useRef<number | null>(null);
+  const changeRef = useRef<number | null>(null);
   const [token, setToken] = useState(0);
   const [phase, setPhase] = useState<string | null>(null);
   const [hovered, setHovered] = useState<number | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const activeId = highlightId ?? selected;
+
+  useEffect(() => {
+    changeRef.current = null;
+  }, [extra]);
 
   useEffect(() => {
     document.body.style.cursor = hovered !== null ? "pointer" : "auto";
@@ -345,6 +423,7 @@ export default function CubeWall({
         <ambientLight intensity={0.7} />
         <directionalLight position={[40, 90, 60]} intensity={0.9} />
         <Director token={token} startRef={startRef} timeline={timeline} onPhase={setPhase} />
+        <ChangeDirector token={changeToken} changeRef={changeRef} end={changePlan.end} onDone={onChangeDone} />
 
         <mesh position={[0, -0.3, 0]}>
           <boxGeometry args={[FLOOR_W + 8, 0.6, FLOOR_D + 8]} />
@@ -363,6 +442,7 @@ export default function CubeWall({
             startRef={startRef}
             isActive={p.id === activeId}
             isHovered={p.id === hovered}
+            isPending={pendingNodes.has(p.id)}
             handlers={handlers}
           />
         ))}
@@ -372,9 +452,12 @@ export default function CubeWall({
             key={slot.position}
             slot={slot}
             moves={moves[slot.position] ?? ""}
+            extra={extra[slot.position] ?? ""}
             drop={timeline.drop.get(slot.position) ?? 0}
             scramble={timeline.scramble.get(slot.position) ?? 0}
+            changeDelay={changePlan.delays.get(slot.position) ?? 0}
             startRef={startRef}
+            changeRef={changeRef}
             handlers={handlers}
           />
         ))}
