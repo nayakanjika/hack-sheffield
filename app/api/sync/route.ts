@@ -1,7 +1,14 @@
 // Owner: Person 3 (Chris). Mirrors a box's CubeLog onto Solana (box_log program).
 // POST appends entries; GET ?boxHash= reports the box's address, entry count and latest signature.
 import { NextResponse } from "next/server";
-import { lastSignature, readBox, SyncConflictError, syncBox } from "@/lib/solana/boxlog";
+import {
+  lastSignature,
+  LowBalanceError,
+  readBox,
+  SolanaTimeoutError,
+  SyncConflictError,
+  syncBox,
+} from "@/lib/solana/boxlog";
 import {
   BOX_HASH_PATTERN,
   type BoxInfoResponse,
@@ -29,6 +36,8 @@ export async function POST(req: Request) {
     return NextResponse.json<BoxSyncResponse>(result);
   } catch (e) {
     if (e instanceof SyncConflictError) return error(e.message, 409);
+    if (e instanceof SolanaTimeoutError) return error("Solana confirmation timed out", 504);
+    if (e instanceof LowBalanceError) return error(e.message, 503);
     console.error("sync failed", e);
     return error("Couldn't write to Solana. Try again.", 502);
   }

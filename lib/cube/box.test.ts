@@ -2,7 +2,8 @@ import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
 import { openCubeLog } from "../db";
 import { fixtureLetters } from "../fixtures";
-import { CorruptCubeError, createBox, WrongKeyError } from "./box";
+import { CorruptCubeError, createBox, seedCubeCount, WrongKeyError } from "./box";
+import { demoLetters } from "./demo";
 import { movesToBytes } from "./moves";
 import { createLocalSolver } from "./solver";
 import type { TreeNode } from "./types";
@@ -235,4 +236,34 @@ describe("applyChange", () => {
       bytesHex: Buffer.from("Money\0\0\0").toString("hex"),
     });
   }, 60_000);
+});
+
+describe("demo seed", () => {
+  it("a new box can start with a few example letters, filed in their drawers", async () => {
+    const demo = fixtureLetters.slice(0, 3);
+    const log = openCubeLog(`test-${++dbCount}`);
+    const box = createBox({ key: newKey(), log, solver, demoLetters: demo });
+    const tree = await box.loadTree();
+    const files = tree.children.flatMap((f) => f.children.map((c) => ({ folder: f.name, record: c.record })));
+    expect(files.map((f) => f.record)).toEqual(demo);
+    expect(files.map((f) => f.folder)).toEqual(["Money", "Housing", "Health"]);
+    expect(await log.count()).toBe(seedCubeCount(demo)); // restore relies on this
+    checkSizes(tree);
+  }, 120_000);
+
+  it("demoLetters() reads NEXT_PUBLIC_DEMO_LETTERS", () => {
+    const old = process.env.NEXT_PUBLIC_DEMO_LETTERS;
+    try {
+      delete process.env.NEXT_PUBLIC_DEMO_LETTERS;
+      expect(demoLetters(0)).toEqual([]);
+      expect(demoLetters(fixtureLetters.length)).toHaveLength(fixtureLetters.length);
+      process.env.NEXT_PUBLIC_DEMO_LETTERS = "2";
+      expect(demoLetters(0)).toEqual(fixtureLetters.slice(0, 2));
+      process.env.NEXT_PUBLIC_DEMO_LETTERS = "nonsense";
+      expect(demoLetters(6)).toEqual([]);
+    } finally {
+      if (old === undefined) delete process.env.NEXT_PUBLIC_DEMO_LETTERS;
+      else process.env.NEXT_PUBLIC_DEMO_LETTERS = old;
+    }
+  });
 });

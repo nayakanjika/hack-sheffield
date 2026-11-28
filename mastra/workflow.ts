@@ -11,22 +11,15 @@ import {
   type Draft,
 } from "./schemas";
 import type { Proposal } from "@/lib/types";
+import { checker, explainer, reader } from "./agents";
+import { generateObject } from "./generate";
 
+export { NO_OUTPUT } from "./generate";
 export const NOT_LEGIBLE = "NOT_LEGIBLE";
 
-/** Fail fast when Gemini is overloaded instead of retrying for minutes. */
-const llm = (seconds: number) => ({
-  modelSettings: { maxRetries: 1 },
-  abortSignal: AbortSignal.timeout(seconds * 1000),
-});
-
-export const NO_OUTPUT = "AI_NO_OUTPUT";
-/** generate() returns object: undefined (no throw) on timeout/overload. Turn that into an error. */
-function need<T>(res: { object?: T; finishReason?: string; error?: unknown }, agent: string): T {
-  if (res.object != null) return res.object;
-  const why = res.error instanceof Error ? res.error.message : (res.finishReason ?? "unknown");
-  throw new Error(`${NO_OUTPUT}: ${agent} returned nothing (${why})`);
-}
+// [Gemini timeout, fallback timeout] in seconds. Gemini lite normally answers in 2-3 s.
+const READ_TIMEOUTS: [number, number] = [25, 40];
+const TEXT_TIMEOUTS: [number, number] = [15, 30];
 
 const workflowInputSchema = z.object({
   /** data: URL of the compressed photo (image/jpeg). */
@@ -56,9 +49,9 @@ const readStep = createStep({
   id: "read",
   inputSchema: workflowInputSchema,
   outputSchema: readOutputSchema,
-  execute: async ({ inputData, mastra }) => {
-    const reader = mastra.getAgent("readerAgent");
-    const res = await reader.generate(
+  execute: async ({ inputData }) => {
+    const extract = await generateObject(
+      reader,
       [
         {
           role: "user",
@@ -68,9 +61,9 @@ const readStep = createStep({
           ],
         },
       ],
-      { structuredOutput: { schema: readerExtractSchema }, ...llm(45) },
+      readerExtractSchema,
+      READ_TIMEOUTS,
     );
-    const extract = need(res, "reader");
     if (!extract.legible) throw new Error(NOT_LEGIBLE);
     return { extract, language: inputData.language, readingLevel: inputData.readingLevel };
   },
@@ -82,19 +75,20 @@ const explainStep = createStep({
   id: "explain",
   inputSchema: readOutputSchema,
   outputSchema: explainOutputSchema,
-  execute: async ({ inputData, mastra }) => {
+  execute: async ({ inputData }) => {
     const { extract, language, readingLevel } = inputData;
-    const explainer = mastra.getAgent("explainerAgent");
-    const res = await explainer.generate(
+    const draft = await generateObject(
+      explainer,
       `Write in language: ${language}
 Reading level: ${READING_LEVEL_HINT[readingLevel]}
 Today's date: ${new Date().toISOString().slice(0, 10)}
 
 Extract (JSON):
 ${JSON.stringify(extract)}`,
-      { structuredOutput: { schema: draftSchema }, ...llm(30) },
+      draftSchema,
+      TEXT_TIMEOUTS,
     );
-    return { ...inputData, draft: need(res, "explainer") };
+    return { ...inputData, draft };
   },
 });
 
@@ -118,18 +112,18 @@ const checkStep = createStep({
   id: "check",
   inputSchema: explainOutputSchema,
   outputSchema: proposalSchema,
-  execute: async ({ inputData, mastra }) => {
+  execute: async ({ inputData }) => {
     const { extract, draft, language, readingLevel } = inputData;
-    const checker = mastra.getAgent("checkerAgent");
-    const res = await checker.generate(
+    const checked = await generateObject(
+      checker,
       `Source extract (JSON, the only source of truth):
 ${JSON.stringify(extract)}
 
 Explanation to check (JSON):
 ${JSON.stringify(draft)}`,
-      { structuredOutput: { schema: checkedSchema }, ...llm(30) },
+      checkedSchema,
+      TEXT_TIMEOUTS,
     );
-    const checked = need(res, "checker");
     if (checked.removed.length) {
       console.info("[checker] removed/changed:", checked.removed);
     }

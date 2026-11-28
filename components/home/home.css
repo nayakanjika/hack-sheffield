@@ -1,0 +1,1325 @@
+/* Logged-in home. Every colour comes from a token in app/globals.css: no hex values here.
+   Colour means a category (Megaminx palette) or urgency (red = emergency, orange = due soon). Nothing else.
+   A plain stylesheet with "ch-" (cube home) class names, not a CSS Module: next.config.ts sends every
+   *.css file through Tailwind as global CSS, which drops CSS Module class names.
+   Every button sets its own :hover because globals.css has a generic button:hover. */
+
+/* ---------- Page ---------- */
+
+.ch-page {
+  --colour-focus: var(--ui-accent); /* purple focus ring here, so amber never reads as a warning */
+  min-height: 100vh;
+  background: var(--page-grey);
+  color: var(--ink);
+}
+
+.ch-inner {
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: var(--space-m) var(--space-m) var(--space-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-l);
+}
+
+/* Undo the global "main" column (40rem, centred) from globals.css. */
+.ch-main {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-l);
+}
+
+.ch-heading {
+  font-size: var(--font-size-h1);
+}
+
+.ch-placeholder {
+  padding: var(--space-l);
+  border: var(--gap-width) solid var(--ink);
+  border-radius: var(--sticker-radius);
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-s);
+}
+
+.ch-muted {
+  color: var(--muted-ink);
+}
+
+/* Error state: red is reserved for emergencies and errors. Words carry the meaning too. */
+.ch-error {
+  color: var(--urgent-red); /* 5.0:1 on white, 4.6:1 on the page grey */
+  font-weight: 700;
+}
+
+.ch-alert {
+  padding: var(--space-m);
+  border: var(--gap-width) solid var(--urgent-red);
+  border-left-width: 0.5rem;
+  border-radius: var(--sticker-radius);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* ---------- Top bar ---------- */
+
+.ch-topBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-m);
+  flex-wrap: wrap;
+}
+
+.ch-settingsWrap {
+  position: relative;
+}
+
+.ch-settingsButton,
+.ch-settingsButton:hover:not(:disabled) {
+  width: 3rem;
+  height: 3rem;
+  min-width: 3rem;
+  padding: 0;
+  border-radius: 50%;
+  border: var(--gap-width) solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.ch-settingsButton:hover:not(:disabled) {
+  background: var(--hover-grey);
+}
+
+.ch-settingsButton[aria-expanded="true"],
+.ch-settingsButton[aria-expanded="true"]:hover:not(:disabled) {
+  background: var(--ui-accent);
+  color: var(--on-ink);
+}
+
+.ch-settingsButton svg {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.ch-nav {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: var(--ink);
+}
+
+.ch-navLink {
+  min-height: var(--tap-target);
+  padding: 0 var(--space-l);
+  border-radius: 999px;
+  color: var(--on-ink);
+  font-weight: 600;
+  text-decoration: none;
+  justify-content: center;
+}
+
+@media (max-width: 29.99rem) {
+  .ch-navLink {
+    padding: 0 var(--space-m);
+  }
+}
+
+.ch-navLink:hover {
+  color: var(--on-ink);
+  background: var(--ink-hover);
+}
+
+.ch-navLink[aria-current="page"],
+.ch-navLink[aria-current="page"]:hover {
+  background: var(--ui-accent);
+  color: var(--on-ink);
+}
+
+/* ---------- Accessibility panel ---------- */
+
+.ch-panel {
+  position: absolute;
+  top: calc(100% + var(--space-s));
+  left: 0;
+  z-index: 20;
+  width: min(22rem, calc(100vw - 2 * var(--space-m)));
+  padding: var(--space-m);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-m);
+  background: var(--paper);
+  color: var(--ink);
+  border: var(--gap-width) solid var(--ink);
+  border-radius: var(--sticker-radius);
+  box-shadow: 0 0.75rem 2rem var(--shadow);
+}
+
+.ch-panel h2 {
+  font-size: 1.25rem;
+}
+
+.ch-panel fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.ch-panel legend {
+  font-size: var(--font-size-body);
+  font-weight: 700;
+  margin-bottom: var(--space-xs);
+}
+
+.ch-segmented {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-xs);
+}
+
+.ch-segment {
+  position: relative;
+}
+
+.ch-segment input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.ch-segment span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap-target);
+  border: var(--gap-width) solid var(--ink);
+  border-radius: 0.5rem;
+  font-weight: 600;
+}
+
+.ch-segment input:checked + span {
+  background: var(--ui-accent);
+  color: var(--on-ink);
+}
+
+.ch-segment input:focus-visible + span {
+  outline: var(--focus-width) solid var(--colour-focus);
+  outline-offset: var(--focus-offset);
+}
+
+.ch-switchRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-m);
+  min-height: var(--tap-target);
+  cursor: pointer;
+}
+
+.ch-switchRow input {
+  width: 1.5rem;
+  height: 1.5rem;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  margin: 0;
+  accent-color: var(--ui-accent);
+}
+
+.ch-panelLink {
+  align-self: flex-start;
+}
+
+/* ---------- Action buttons (neutral: colour is for categories and urgency) ---------- */
+
+.ch-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-m);
+}
+
+@media (max-width: 29.99rem) {
+  .ch-actions {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ch-action,
+.ch-action:hover:not(:disabled) {
+  min-height: 6rem;
+  width: 100%;
+  border: var(--gap-width) solid var(--ink);
+  border-radius: var(--sticker-radius);
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: 1.5rem;
+  font-weight: 700;
+  gap: var(--space-m);
+}
+
+.ch-action:hover:not(:disabled) {
+  background: var(--ink-hover);
+}
+
+.ch-action svg {
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+}
+
+.ch-talk {
+  touch-action: none; /* hold-to-talk must not scroll or open long-press menus */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Recording: purple fill with a purple pulse; the label also changes to "Recording…". */
+.ch-talkLive,
+.ch-talkLive:hover:not(:disabled) {
+  background: var(--ui-accent);
+  border-color: var(--ink);
+  animation: ch-recordPulse 1.2s ease-in-out infinite;
+}
+
+@keyframes ch-recordPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--ui-accent) 60%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 0.875rem color-mix(in srgb, var(--ui-accent) 0%, transparent);
+  }
+}
+
+/* Reduce motion: a steady purple glow instead of the pulse (the :hover form too, or it would win). */
+html[data-reduce-motion="true"] .ch-talkLive,
+html[data-reduce-motion="true"] .ch-talkLive:hover:not(:disabled) {
+  animation: none;
+  box-shadow: 0 0 0 0.375rem color-mix(in srgb, var(--ui-accent) 45%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ch-talkLive,
+  .ch-talkLive:hover:not(:disabled) {
+    animation: none;
+    box-shadow: 0 0 0 0.375rem color-mix(in srgb, var(--ui-accent) 45%, transparent);
+  }
+}
+
+.ch-recDot {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  flex-shrink: 0;
+}
+
+.ch-actionStatus {
+  min-height: 1.6em;
+  grid-column: 1 / -1;
+}
+
+.ch-hiddenInput {
+  display: none;
+}
+
+/* ---------- Card grid ---------- */
+
+.ch-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-m);
+}
+
+@media (min-width: 40rem) {
+  .ch-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .ch-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.ch-grid > li {
+  display: flex;
+}
+
+.ch-card,
+.ch-card:hover:not(:disabled) {
+  width: 100%;
+  min-height: 11rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0;
+  overflow: hidden;
+  text-align: left;
+  font-weight: 400;
+  background: var(--paper);
+  color: var(--ink);
+  border: var(--gap-width) solid var(--ink);
+  border-radius: var(--sticker-radius);
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+.ch-card:hover:not(:disabled) {
+  transform: translateY(-3px);
+  box-shadow: 0 0.5rem 0 var(--ink);
+}
+
+/* Emergency: red border (plus the "Emergency" badge, so it never relies on colour alone). */
+.ch-cardEmergency,
+.ch-cardEmergency:hover:not(:disabled) {
+  border: 0.25rem solid var(--urgent-red);
+}
+
+.ch-cardEmergency:hover:not(:disabled) {
+  box-shadow: 0 0.5rem 0 var(--urgent-red);
+}
+
+.ch-strip {
+  height: 1rem;
+  flex-shrink: 0;
+  border-bottom: var(--gap-width) solid var(--ink);
+}
+
+.ch-cardBody {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-s);
+  padding: var(--space-m);
+  flex: 1;
+}
+
+.ch-cardTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.ch-cardTitle {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.ch-cardDeadline {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-s);
+}
+
+.ch-empty {
+  padding: var(--space-l);
+  border: var(--gap-width) dashed var(--ink);
+  border-radius: var(--sticker-radius);
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-s);
+}
+
+/* ---------- Category sidebar (desktop) / chip row (tablet and phone) ---------- */
+
+.ch-browse {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "side"
+    "main";
+  gap: var(--space-l);
+}
+
+.ch-browseSide {
+  grid-area: side;
+  min-width: 0;
+}
+
+.ch-browseMain {
+  grid-area: main;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-m);
+}
+
+@media (min-width: 64rem) {
+  .ch-browse {
+    grid-template-columns: minmax(0, 1fr) 15rem; /* sidebar about 240px at default text size */
+    grid-template-areas: "main side";
+    align-items: start;
+  }
+
+  .ch-browseSide {
+    position: sticky;
+    top: var(--space-m);
+  }
+}
+
+.ch-catNav {
+  min-width: 0;
+}
+
+/* Phone and tablet: one scrolling row of chips. */
+.ch-catList {
+  list-style: none;
+  margin: 0;
+  padding: 0.25rem 0.125rem 0.5rem;
+  display: flex;
+  gap: var(--space-s);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+}
+
+.ch-catList > li {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+}
+
+.ch-catLink,
+.ch-catLink:hover {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  min-height: var(--tap-target);
+  padding: 0.25rem 0.75rem 0.25rem 0.5rem;
+  border: var(--gap-width) solid var(--ink);
+  border-radius: 999px;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* Background on the base rule only, so an active entry keeps its colour on hover.
+   position: relative keeps the screen-reader-only "items" text inside the scrolling row;
+   without it, off-screen chips widen the whole page on phones. */
+.ch-catLink {
+  position: relative;
+  background: var(--paper);
+}
+
+.ch-catLink:hover:not(.ch-catActive) {
+  background: var(--hover-grey);
+}
+
+.ch-catActive,
+.ch-catActive:hover {
+  box-shadow: 0 0.1875rem 0 var(--ink);
+}
+
+/* The colour classes fill the active entry; these keep its text AA on that fill (beats a:hover). */
+.ch-catActive.ch-blue,
+.ch-catActive.ch-purple,
+.ch-catActive.ch-urgent {
+  color: var(--on-ink);
+}
+
+.ch-catActive.ch-green,
+.ch-catActive.ch-lightBlue,
+.ch-catActive.ch-lime,
+.ch-catActive.ch-yellow,
+.ch-catActive.ch-grey,
+.ch-catActive.ch-cream,
+.ch-catActive.ch-white {
+  color: var(--ink);
+}
+
+.ch-catActiveAll,
+.ch-catActiveAll:hover {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.ch-catIcon {
+  width: 1.25em;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.ch-catLabel {
+  flex: 1;
+}
+
+.ch-catCount {
+  min-width: 1.75rem;
+  padding: 0 0.375rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  font-size: var(--font-size-small);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.ch-catActive .ch-catCount {
+  background: color-mix(in srgb, var(--paper) 85%, transparent);
+  color: var(--ink);
+}
+
+/* Emergency count: red badge with white text. */
+.ch-catCount.ch-countUrgent,
+.ch-catActive .ch-catCount.ch-countUrgent {
+  background: var(--urgent-red);
+  color: var(--on-ink);
+  box-shadow: 0 0 0 2px var(--paper);
+}
+
+/* Desktop: a vertical sidebar of full-width rows. */
+@media (min-width: 64rem) {
+  .ch-catList {
+    flex-direction: column;
+    gap: var(--space-xs);
+    overflow: visible;
+    padding: var(--space-s);
+    border: var(--gap-width) solid var(--ink);
+    border-radius: var(--sticker-radius);
+    background: var(--paper);
+  }
+
+  .ch-catLink,
+  .ch-catLink:hover {
+    width: 100%;
+    border-radius: 0.5rem;
+    border-color: transparent;
+    padding: 0.375rem 0.625rem;
+    white-space: normal;
+  }
+
+  .ch-catActive,
+  .ch-catActive:hover {
+    border-color: var(--ink);
+  }
+
+  /* A hairline under Emergency sets it apart from the categories. */
+  .ch-catList > li.ch-catEmergencyItem {
+    padding-bottom: var(--space-xs);
+    margin-bottom: var(--space-xs);
+    border-bottom: 1px solid var(--hover-grey);
+  }
+}
+
+/* Colour squares ("stickers"). */
+.ch-sticker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+  border: var(--gap-width) solid var(--ink);
+  border-radius: 0.3125rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.ch-stickerLarge {
+  width: 1.75rem;
+  height: 1.75rem;
+  font-size: 1rem;
+}
+
+.ch-stickerAll {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 1px;
+  overflow: hidden;
+  background: var(--ink);
+}
+
+.ch-catActive .ch-sticker {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px var(--paper);
+}
+
+.ch-catHeader .ch-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  flex-wrap: wrap;
+}
+
+.ch-catHeaderCount {
+  font-weight: 400;
+  color: var(--muted-ink);
+}
+
+/* ---------- Colour classes ---------- */
+
+.ch-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: 0.125rem 0.625rem;
+  border: var(--gap-width) solid var(--ink);
+  border-radius: 0.5rem;
+  font-size: var(--font-size-small);
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.ch-green {
+  background-color: var(--mx-green);
+  color: var(--ink);
+}
+
+.ch-blue {
+  background-color: var(--mx-blue);
+  color: var(--on-ink);
+}
+
+.ch-lightBlue {
+  background-color: var(--mx-light-blue);
+  color: var(--ink);
+}
+
+.ch-lime {
+  background-color: var(--mx-lime);
+  color: var(--ink);
+}
+
+.ch-yellow {
+  background-color: var(--mx-yellow);
+  color: var(--ink);
+}
+
+.ch-grey {
+  background-color: var(--mx-grey);
+  color: var(--ink);
+}
+
+.ch-purple {
+  background-color: var(--mx-purple);
+  color: var(--on-ink);
+}
+
+.ch-cream {
+  background-color: var(--mx-cream);
+  color: var(--ink);
+}
+
+.ch-white {
+  background-color: var(--mx-white);
+  color: var(--ink);
+}
+
+/* Urgency only: never a category. */
+.ch-urgent {
+  background-color: var(--urgent-red);
+  color: var(--on-ink);
+}
+
+/* Colour-blind mode: icons show, and every colour gets its own pattern. */
+.ch-cbIcon {
+  display: none;
+}
+
+html[data-colour-blind="true"] .ch-cbIcon {
+  display: inline;
+}
+
+html[data-colour-blind="true"] .ch-strip {
+  height: 1.5rem;
+}
+
+html[data-colour-blind="true"] .ch-pattern.ch-green {
+  background-image: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--ink) 45%, transparent) 0 3px, transparent 3px 10px);
+}
+
+html[data-colour-blind="true"] .ch-pattern.ch-blue {
+  background-image: repeating-linear-gradient(0deg, color-mix(in srgb, var(--paper) 55%, transparent) 0 2px, transparent 2px 8px);
+}
+
+html[data-colour-blind="true"] .ch-pattern.ch-lightBlue {
+  background-image: radial-gradient(color-mix(in srgb, var(--ink) 55%, transparent) 2px, transparent 2.5px);
+  background-size: 9px 9px;
+}
+
+html[data-colour-blind="true"] .ch-pattern.ch-lime {
+  background-image: repeating-linear-gradient(45deg, color-mix(in srgb, var(--ink) 45%, transparent) 0 3px, transparent 3px 10px);
+}
+
+html[data-colour-blind="true"] .ch-pattern.ch-yellow {
+  background-image: repeating-linear-gradient(90deg, color-mix(in srgb, var(--ink) 45%, transparent) 0 2px, transparent 2px 9px);
+}
+
+html[data-colour-blind="true"] .ch-pattern.ch-grey {
+  background-image: repeating-linear-gradient(45deg, color-mix(in srgb, var(--ink) 35%, transparent) 0 2px, transparent 2px 6px),
+    repeating-linear-gradient(-45deg, color-mix(in srgb, var(--ink) 35%, transparent) 0 2px, transparent 2px 6px);
+}
+
+html[data-colour-blind="true"] .ch-pattern.ch-purple {
+  background-image: radial-gradient(color-mix(in srgb, var(--paper) 60%, transparent) 1.5px, transparent 2px);
+  background-size: 6px 6px;
+}
+
+html[data-colour-blind="true"] .ch-pattern.ch-cream {
+  background-image: repeating-linear-gradient(0deg, color-mix(in srgb, var(--ink) 30%, transparent) 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--ink) 30%, transparent) 0 1px, transparent 1px 5px);
+}
+
+html[data-colour-blind="true"] .ch-pattern.ch-white {
+  background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink) 25%, transparent) 0 1px, transparent 1px 7px);
+}
+
+html[data-colour-blind="true"] .ch-pattern.ch-urgent {
+  background-image: repeating-linear-gradient(45deg, color-mix(in srgb, var(--paper) 55%, transparent) 0 4px, transparent 4px 8px);
+}
+
+/* ---------- Urgency badges ---------- */
+
+.ch-due {
+  font-weight: 600;
+}
+
+.ch-overdueText {
+  font-weight: 700;
+}
+
+.ch-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0 0.5rem;
+  border: var(--gap-width) solid var(--ink);
+  border-radius: 999px;
+  font-size: var(--font-size-small);
+  font-weight: 700;
+}
+
+/* Due within 3 days. */
+.ch-soon {
+  background: var(--warning-orange);
+  color: var(--ink);
+}
+
+/* Always the warning icon and the word "Emergency", never colour alone. */
+.ch-emergency {
+  background: var(--urgent-red);
+  color: var(--on-ink);
+}
+
+.ch-badgeIcon {
+  width: 1em;
+  height: 1em;
+  flex-shrink: 0;
+}
+
+/* ---------- Modal ---------- */
+
+.ch-modal {
+  width: min(42rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  padding: 0;
+  border: var(--gap-width) solid var(--ink);
+  border-radius: var(--sticker-radius);
+  background: var(--paper);
+  color: var(--ink);
+  overflow: auto;
+}
+
+.ch-modal.ch-modalEmergency {
+  border: 0.25rem solid var(--urgent-red);
+}
+
+.ch-modal::backdrop {
+  background: var(--scrim);
+}
+
+.ch-modal[open] {
+  animation: ch-modalIn 160ms ease-out;
+}
+
+@keyframes ch-modalIn {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.ch-modalStrip {
+  height: 0.75rem;
+  border-bottom: var(--gap-width) solid var(--ink);
+}
+
+.ch-modalBody {
+  position: relative;
+  padding: var(--space-l);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-m);
+}
+
+.ch-modalTitle {
+  font-size: var(--font-size-h1);
+  padding-right: 3.5rem; /* room for the close button */
+}
+
+.ch-closeButton,
+.ch-closeButton:hover:not(:disabled) {
+  position: absolute;
+  top: var(--space-m);
+  right: var(--space-m);
+  width: 2.75rem;
+  height: 2.75rem;
+  min-width: 2.75rem;
+  padding: 0;
+  border-radius: 50%;
+  border: var(--gap-width) solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.ch-closeButton:hover:not(:disabled) {
+  background: var(--hover-grey);
+}
+
+.ch-closeButton svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.ch-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.ch-label {
+  font-size: var(--font-size-small);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted-ink);
+}
+
+.ch-tags {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.ch-tag {
+  padding: 0.125rem 0.625rem;
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  background: var(--page-grey);
+  font-size: var(--font-size-small);
+}
+
+.ch-deadlineBox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-s);
+  padding: var(--space-s) var(--space-m);
+  border: var(--gap-width) solid var(--ink);
+  border-radius: 0.5rem;
+  font-weight: 600;
+}
+
+.ch-deadlineBox.ch-plain {
+  background: var(--paper);
+}
+
+.ch-description {
+  white-space: pre-line;
+}
+
+/* ---------- High contrast ---------- */
+
+html[data-high-contrast="true"] .ch-page,
+html[data-high-contrast="true"] .ch-card,
+html[data-high-contrast="true"] .ch-modal,
+html[data-high-contrast="true"] .ch-panel,
+html[data-high-contrast="true"] .ch-empty,
+html[data-high-contrast="true"] .ch-alert,
+html[data-high-contrast="true"] .ch-placeholder,
+html[data-high-contrast="true"] .ch-settingsButton,
+html[data-high-contrast="true"] .ch-closeButton,
+html[data-high-contrast="true"] .ch-tag,
+html[data-high-contrast="true"] .ch-catList,
+html[data-high-contrast="true"] .ch-catLink:not(.ch-catActive),
+html[data-high-contrast="true"] .ch-deadlineBox.ch-plain {
+  background: var(--hc-bg);
+  color: var(--hc-fg);
+  border-color: var(--hc-fg);
+}
+
+/* Emergencies keep their red border in high contrast (4.2:1 against black). */
+html[data-high-contrast="true"] .ch-cardEmergency,
+html[data-high-contrast="true"] .ch-modal.ch-modalEmergency {
+  border-color: var(--urgent-red);
+}
+
+html[data-high-contrast="true"] .ch-page {
+  --colour-focus: var(--hc-accent);
+}
+
+html[data-high-contrast="true"] .ch-muted,
+html[data-high-contrast="true"] .ch-label,
+html[data-high-contrast="true"] .ch-catHeaderCount {
+  color: var(--hc-fg);
+}
+
+html[data-high-contrast="true"] .ch-error {
+  color: var(--hc-fg);
+  text-decoration: underline;
+}
+
+html[data-high-contrast="true"] .ch-nav,
+html[data-high-contrast="true"] .ch-action {
+  background: var(--hc-bg);
+  box-shadow: inset 0 0 0 2px var(--hc-fg);
+}
+
+html[data-high-contrast="true"] .ch-card:hover:not(:disabled) {
+  box-shadow: 0 0.5rem 0 var(--hc-fg);
+}
+
+html[data-high-contrast="true"] .ch-settingsButton:hover:not(:disabled),
+html[data-high-contrast="true"] .ch-closeButton:hover:not(:disabled),
+html[data-high-contrast="true"] .ch-settingsButton[aria-expanded="true"],
+html[data-high-contrast="true"] .ch-catLink:hover:not(.ch-catActive) {
+  background: var(--hc-accent);
+  color: var(--hc-bg);
+}
+
+html[data-high-contrast="true"] .ch-segment span {
+  border-color: var(--hc-fg);
+}
+
+html[data-high-contrast="true"] .ch-catCount {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+html[data-high-contrast="true"] .ch-catActive {
+  outline: 3px solid var(--hc-accent);
+  outline-offset: 1px;
+}
+
+html[data-high-contrast="true"] .ch-modal::backdrop {
+  background: var(--hc-scrim);
+}
+
+/* ---------- Carer: login, sharing controls, linked carers, carer view ---------- */
+
+.ch-subheading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  font-size: var(--font-size-h2);
+}
+
+.ch-small {
+  font-size: var(--font-size-small);
+}
+
+.ch-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.ch-field label {
+  font-weight: 600;
+}
+
+.ch-field input {
+  border: var(--gap-width) solid var(--ink);
+  border-radius: 0.5rem;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* Neutral buttons: colour stays for categories and urgency. */
+.ch-primaryButton,
+.ch-primaryButton:hover:not(:disabled),
+.ch-secondaryButton,
+.ch-secondaryButton:hover:not(:disabled) {
+  border: var(--gap-width) solid var(--ink);
+  border-radius: 0.5rem;
+  font-weight: 700;
+}
+
+.ch-primaryButton {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.ch-primaryButton:hover:not(:disabled) {
+  background: var(--ink-hover);
+  color: var(--on-ink);
+}
+
+.ch-secondaryButton {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.ch-secondaryButton:hover:not(:disabled) {
+  background: var(--hover-grey);
+  color: var(--ink);
+}
+
+/* The "Out" control is a button: undo the global button look inside the dark pill. */
+button.ch-navLink,
+button.ch-navLink:hover:not(:disabled) {
+  border: 0;
+  background: transparent;
+  color: var(--on-ink);
+  font-weight: 600;
+}
+
+button.ch-navLink:hover:not(:disabled) {
+  background: var(--ink-hover);
+}
+
+/* Login */
+.ch-loginWrap {
+  width: 100%;
+  max-width: 32rem;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-m);
+}
+
+.ch-roleToggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-xs);
+}
+
+.ch-roleToggle legend {
+  grid-column: 1 / -1;
+  font-weight: 700;
+  font-size: var(--font-size-body);
+  margin-bottom: var(--space-xs);
+}
+
+.ch-loginPanel {
+  padding: var(--space-l);
+  border: var(--gap-width) solid var(--ink);
+  border-radius: var(--sticker-radius);
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-m);
+}
+
+.ch-loginTitle {
+  font-size: var(--font-size-h2);
+}
+
+.ch-loginForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-m);
+}
+
+.ch-codeInput {
+  max-width: 12rem;
+  font-size: 1.5rem;
+  letter-spacing: 0.2em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sharing controls in the user's modal */
+.ch-carerControls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-s);
+  padding-top: var(--space-m);
+  border-top: 1px solid var(--hover-grey);
+}
+
+.ch-switchLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-s);
+  font-weight: 600;
+}
+
+/* "Visible to carer" eye on shared cards */
+.ch-sharedMark {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+  padding: 0.125rem 0.375rem;
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  color: var(--ink);
+}
+
+/* Done items: neutral badge, quieter card. */
+.ch-doneBadge {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.ch-cardDone .ch-cardTitle {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+/* Linked carers */
+.ch-carerList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-s);
+}
+
+.ch-carerRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-s);
+  padding: var(--space-s) var(--space-m);
+  border: var(--gap-width) solid var(--ink);
+  border-radius: 0.5rem;
+}
+
+.ch-carerName {
+  font-weight: 700;
+}
+
+.ch-confirmRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.ch-inviteBox {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-s);
+  padding-top: var(--space-m);
+  border-top: 1px solid var(--hover-grey);
+}
+
+.ch-inviteCode {
+  padding: 0 var(--space-s);
+  border: var(--gap-width) solid var(--ink);
+  border-radius: 0.5rem;
+  background: var(--page-grey);
+  font-size: 1.5rem;
+  letter-spacing: 0.15em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Carer view */
+.ch-carerBanner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-m);
+  padding: var(--space-m) var(--space-l);
+  border: var(--gap-width) solid var(--ink);
+  border-radius: var(--sticker-radius);
+  background: var(--ui-accent);
+  color: var(--on-ink);
+}
+
+.ch-bannerIcon {
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+}
+
+.ch-bannerTitle {
+  font-size: var(--font-size-h1);
+}
+
+.ch-carerSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-m);
+}
+
+.ch-upcomingList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.ch-upcomingRow,
+.ch-upcomingRow:hover:not(:disabled) {
+  width: 100%;
+  justify-content: flex-start;
+  gap: var(--space-s);
+  padding: var(--space-s) var(--space-m);
+  border: var(--gap-width) solid var(--ink);
+  border-radius: 0.5rem;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
+  text-align: left;
+}
+
+.ch-upcomingRow:hover:not(:disabled) {
+  background: var(--hover-grey);
+}
+
+.ch-upcomingSummary {
+  flex: 1;
+}
+
+.ch-statusLine {
+  font-weight: 600;
+}
+
+html[data-high-contrast="true"] .ch-loginPanel,
+html[data-high-contrast="true"] .ch-carerRow,
+html[data-high-contrast="true"] .ch-upcomingRow,
+html[data-high-contrast="true"] .ch-secondaryButton,
+html[data-high-contrast="true"] .ch-field input,
+html[data-high-contrast="true"] .ch-inviteCode,
+html[data-high-contrast="true"] .ch-sharedMark,
+html[data-high-contrast="true"] .ch-doneBadge,
+html[data-high-contrast="true"] .ch-carerBanner {
+  background: var(--hc-bg);
+  color: var(--hc-fg);
+  border-color: var(--hc-fg);
+}
+
+html[data-high-contrast="true"] .ch-primaryButton {
+  background: var(--hc-fg);
+  color: var(--hc-bg);
+  border-color: var(--hc-fg);
+}

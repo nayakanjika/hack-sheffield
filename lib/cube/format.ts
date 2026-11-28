@@ -99,9 +99,18 @@ export function decodeName(bytes: Uint8Array): string {
   return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
 }
 
+function pack(record: LetterRecord): Uint8Array<ArrayBuffer> {
+  return deflateSync(strToU8(JSON.stringify(record)), { level: 9 });
+}
+
+/** Bytes encryptRecord will produce: iv (12) + deflated JSON + GCM tag (16). Same for any key. */
+export function encryptedLength(record: LetterRecord): number {
+  return 12 + pack(record).length + 16;
+}
+
 export async function encryptRecord(record: LetterRecord, encKey: CryptoKey): Promise<Uint8Array> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const packed = deflateSync(strToU8(JSON.stringify(record)), { level: 9 });
+  const packed = pack(record);
   const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, encKey, packed));
   const out = new Uint8Array(12 + ct.length);
   out.set(iv);

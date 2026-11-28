@@ -12,6 +12,7 @@ import {
   decryptRecord,
   encodeHeader,
   encodeName,
+  encryptedLength,
   encryptRecord,
   fromCubes,
   type Header,
@@ -55,7 +56,18 @@ export interface LaidOutNode {
   cubes: { position: number; role: Role; bytes: Uint8Array }[];
 }
 
-export function createBox(opts: { key: Uint8Array; log: CubeLog; solver: Solver }) {
+/** Cubes a new box writes when seeded with these demo letters (letter sizes don't depend on the key). */
+export function seedCubeCount(demoLetters: LetterRecord[] = []): number {
+  return SEED_CUBES + demoLetters.reduce((sum, r) => sum + 3 + Math.ceil(encryptedLength(r) / 8), 0);
+}
+
+export function createBox(opts: {
+  key: Uint8Array;
+  log: CubeLog;
+  solver: Solver;
+  /** Letters a brand-new box files straight away (the demo seed). */
+  demoLetters?: LetterRecord[];
+}) {
   const { log, solver } = opts;
   const keysP = deriveKeys(opts.key);
 
@@ -83,12 +95,24 @@ export function createBox(opts: { key: Uint8Array; log: CubeLog; solver: Solver 
     return buildRun("folder", parentId, encodeName(name), NAME_CUBES);
   }
 
+  async function letterRun(record: LetterRecord, folderId: number) {
+    if (record.todos.length > MAX_TODOS) throw new RangeError(`At most ${MAX_TODOS} to-dos`);
+    const data = await encryptRecord(record, (await keysP).encKey);
+    const status = { read: false, archived: false, todosDone: record.todos.map(() => false) };
+    return buildRun("file", folderId, data, Math.ceil(data.length / 8), status);
+  }
+
   const ready = exclusive(async () => {
     if ((await log.count()) > 0) return;
     const keys = await keysP;
     let next = await writeRun(0, await buildRun("folder", 0, keys.check, 1)).then((e) => e.length);
+    const folders = new Map<DrawerKey, number>();
     for (const key of SEED_FOLDERS) {
+      folders.set(key, next);
       next += (await writeRun(next, await folderRun(drawerLabel(key), 0))).length;
+    }
+    for (const record of opts.demoLetters ?? []) {
+      next += (await writeRun(next, await letterRun(record, folders.get(record.drawer) ?? folders.get("other")!))).length;
     }
   });
 
@@ -109,6 +133,8 @@ export function createBox(opts: { key: Uint8Array; log: CubeLog; solver: Solver 
       try {
         return xor8(movesToBytes(m), await keys.mask(position));
       } catch {
+        // An unreadable root almost always means IndexedDB still holds rows from an older format.
+        if (position === 0) throw new CorruptCubeError("Old local data from a previous version, clear site data for localhost", 0);
         throw new CorruptCubeError("Unreadable cube", position);
       }
     }
@@ -201,11 +227,8 @@ export function createBox(opts: { key: Uint8Array; log: CubeLog; solver: Solver 
 
   function fileLetter(record: LetterRecord, folderId: number): Promise<{ nodeId: number; entries: Entry[] }> {
     return exclusive(async () => {
-      if (record.todos.length > MAX_TODOS) throw new RangeError(`At most ${MAX_TODOS} to-dos`);
       await liveFolder(await layout(), folderId);
-      const data = await encryptRecord(record, (await keysP).encKey);
-      const status = { read: false, archived: false, todosDone: record.todos.map(() => false) };
-      const run = await buildRun("file", folderId, data, Math.ceil(data.length / 8), status);
+      const run = await letterRun(record, folderId);
       const nodeId = (await log.maxPosition()) + 1;
       return { nodeId, entries: await writeRun(nodeId, run) };
     });
