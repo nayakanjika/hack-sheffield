@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { LetterError, startScan } from "@/mastra/letters";
 import type { ApiError, ReadingLevel, ScanResponse } from "@/lib/types";
 
-export const maxDuration = 120;
+export const maxDuration = 180; // worst case: Gemini times out and every step falls back
 
 const MAX_BYTES = 8 * 1024 * 1024;
 
