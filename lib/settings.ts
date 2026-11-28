@@ -3,13 +3,28 @@
 export interface Settings {
   language: string;
   readingLevel: "simple" | "standard";
-  textSize: "normal" | "large" | "xlarge";
+  textSize: "small" | "normal" | "large" | "xlarge";
   highContrast: boolean;
   dyslexiaFont: boolean;
   reduceMotion: boolean;
+  /** Adds a pattern and icon to each category colour, so colour is never the only signal. */
+  colourBlind: boolean;
 }
 
 const STORAGE_KEY = "cubicle.settings";
+
+/** Fired on window whenever settings are saved, so every open screen updates at once. */
+export const SETTINGS_EVENT = "cubicle:settings";
+
+/** For useSyncExternalStore: re-read settings when they change here or in another tab. */
+export function subscribeSettings(onChange: () => void): () => void {
+  window.addEventListener(SETTINGS_EVENT, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(SETTINGS_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
 
 const defaults: Settings = {
   language: "en",
@@ -18,6 +33,7 @@ const defaults: Settings = {
   highContrast: false,
   dyslexiaFont: false,
   reduceMotion: false,
+  colourBlind: false,
 };
 
 export function getSettings(): Settings {
@@ -37,9 +53,11 @@ export function saveSettings(settings: Settings): void {
     // ignore: the change applies for this visit only
   }
   applySettings(settings);
+  window.dispatchEvent(new Event(SETTINGS_EVENT));
 }
 
 const fontSizes: Record<Settings["textSize"], string> = {
+  small: "87.5%",
   normal: "100%",
   large: "125%",
   xlarge: "150%",
@@ -52,4 +70,5 @@ export function applySettings(settings: Settings): void {
   html.dataset.highContrast = String(settings.highContrast);
   html.dataset.dyslexiaFont = String(settings.dyslexiaFont);
   html.dataset.reduceMotion = String(settings.reduceMotion);
+  html.dataset.colourBlind = String(settings.colourBlind);
 }

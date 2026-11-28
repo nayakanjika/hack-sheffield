@@ -2,24 +2,16 @@
 
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
-import { getSettings, saveSettings, type Settings } from "@/lib/settings";
-
-const CHANGED = "cubicle:settings";
-
-function subscribe(onChange: () => void) {
-  window.addEventListener(CHANGED, onChange);
-  return () => window.removeEventListener(CHANGED, onChange);
-}
+import { getSettings, saveSettings, subscribeSettings, type Settings } from "@/lib/settings";
 
 export default function SettingsPage() {
   // A JSON string keeps the snapshot stable between renders; null on the server.
-  const snapshot = useSyncExternalStore(subscribe, () => JSON.stringify(getSettings()), () => null);
+  const snapshot = useSyncExternalStore(subscribeSettings, () => JSON.stringify(getSettings()), () => null);
   if (snapshot === null) return null;
   const settings = JSON.parse(snapshot) as Settings;
 
   function update(change: Partial<Settings>) {
     saveSettings({ ...settings, ...change });
-    window.dispatchEvent(new Event(CHANGED));
   }
 
   return (
@@ -67,6 +59,7 @@ export default function SettingsPage() {
         <legend>Text size</legend>
         {(
           [
+            ["small", "Small"],
             ["normal", "Normal"],
             ["large", "Large"],
             ["xlarge", "Extra large"],
@@ -109,6 +102,14 @@ export default function SettingsPage() {
             onChange={(event) => update({ reduceMotion: event.target.checked })}
           />
           Reduce motion
+        </label>
+        <label className="checkbox">
+          <input
+            type="checkbox"
+            checked={settings.colourBlind}
+            onChange={(event) => update({ colourBlind: event.target.checked })}
+          />
+          Colour-blind friendly
         </label>
       </fieldset>
 

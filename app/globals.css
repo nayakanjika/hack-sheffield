@@ -48,6 +48,24 @@
   --colour-on-focus: #ffffff;
 }
 
+/* Rubik's cube palette: the six sticker colours, defined once for the whole app.
+   Text on each (WCAG AA, 4.5:1): dark on yellow, orange, white and green; white on red and blue.
+   Green is dark-on because white on #009E60 is only 3.5:1. */
+:root {
+  --cube-red: #c41e3a; /* white text 5.8:1 */
+  --cube-red-live: #e0263f; /* recording; white text 4.7:1 */
+  --cube-orange: #ff5800; /* dark text 5.5:1 */
+  --cube-yellow: #ffd500; /* dark text 12.6:1 */
+  --cube-green: #009e60; /* dark text 5.0:1 */
+  --cube-blue: #0051ba; /* white text 7.3:1 */
+  --cube-white: #ffffff; /* dark text 17.4:1 */
+  --cube-gap: #1a1a1a; /* sticker borders and dark text */
+  --cube-on-dark: #ffffff;
+  --cube-page: #f4f4f5; /* very light grey so the colours pop */
+  --cube-sticker-radius: 0.75rem;
+  --cube-gap-width: 2px;
+}
+
 html[data-high-contrast="true"] {
   --colour-bg: #000000;
   --colour-surface: #000000;

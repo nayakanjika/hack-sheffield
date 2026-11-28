@@ -1,0 +1,679 @@
+/* Logged-in home: Rubik's cube look. Colours come from the --cube-* tokens in app/globals.css.
+   A plain stylesheet with "ch-" (cube home) class names, not a CSS Module: next.config.ts sends every
+   *.css file through Tailwind as global CSS, which drops CSS Module class names.
+   Every coloured button sets its own :hover because globals.css has a generic button:hover. */
+
+/* ---------- Page ---------- */
+
+.ch-page {
+  min-height: 100vh;
+  background: var(--cube-page);
+  color: var(--cube-gap);
+}
+
+.ch-inner {
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: var(--space-m) var(--space-m) var(--space-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-l);
+}
+
+/* Undo the global "main" column (40rem, centred) from globals.css. */
+.ch-main {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-l);
+}
+
+.ch-heading {
+  font-size: var(--font-size-h1);
+}
+
+.ch-placeholder {
+  padding: var(--space-l);
+  border: var(--cube-gap-width) solid var(--cube-gap);
+  border-radius: var(--cube-sticker-radius);
+  background: var(--cube-white);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-s);
+}
+
+.ch-muted {
+  color: #52525b; /* 7.7:1 on white, 7.1:1 on the page grey */
+}
+
+/* ---------- Top bar ---------- */
+
+.ch-topBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-m);
+  flex-wrap: wrap;
+}
+
+.ch-settingsWrap {
+  position: relative;
+}
+
+.ch-settingsButton,
+.ch-settingsButton:hover:not(:disabled) {
+  width: 3rem;
+  height: 3rem;
+  min-width: 3rem;
+  padding: 0;
+  border-radius: 50%;
+  border: var(--cube-gap-width) solid var(--cube-gap);
+  background: var(--cube-white);
+  color: var(--cube-gap);
+}
+
+.ch-settingsButton:hover:not(:disabled),
+.ch-settingsButton[aria-expanded="true"] {
+  background: var(--cube-yellow);
+}
+
+.ch-settingsButton svg {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.ch-nav {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: var(--cube-gap);
+}
+
+.ch-navLink {
+  min-height: var(--tap-target);
+  padding: 0 var(--space-l);
+  border-radius: 999px;
+  color: var(--cube-on-dark);
+  font-weight: 600;
+  text-decoration: none;
+  justify-content: center;
+}
+
+@media (max-width: 29.99rem) {
+  .ch-navLink {
+    padding: 0 var(--space-m);
+  }
+}
+
+.ch-navLink:hover {
+  color: var(--cube-on-dark);
+  background: #3f3f46;
+}
+
+.ch-navLink[aria-current="page"],
+.ch-navLink[aria-current="page"]:hover {
+  background: var(--cube-blue);
+  color: var(--cube-on-dark);
+}
+
+/* ---------- Accessibility panel ---------- */
+
+.ch-panel {
+  position: absolute;
+  top: calc(100% + var(--space-s));
+  left: 0;
+  z-index: 20;
+  width: min(22rem, calc(100vw - 2 * var(--space-m)));
+  padding: var(--space-m);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-m);
+  background: var(--cube-white);
+  color: var(--cube-gap);
+  border: var(--cube-gap-width) solid var(--cube-gap);
+  border-radius: var(--cube-sticker-radius);
+  box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 0.18);
+}
+
+.ch-panel h2 {
+  font-size: 1.25rem;
+}
+
+.ch-panel fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.ch-panel legend {
+  font-size: var(--font-size-body);
+  font-weight: 700;
+  margin-bottom: var(--space-xs);
+}
+
+.ch-segmented {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-xs);
+}
+
+.ch-segment {
+  position: relative;
+}
+
+.ch-segment input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.ch-segment span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap-target);
+  border: var(--cube-gap-width) solid var(--cube-gap);
+  border-radius: 0.5rem;
+  font-weight: 600;
+}
+
+.ch-segment input:checked + span {
+  background: var(--cube-blue);
+  color: var(--cube-on-dark);
+}
+
+.ch-segment input:focus-visible + span {
+  outline: var(--focus-width) solid var(--colour-focus);
+  outline-offset: var(--focus-offset);
+}
+
+.ch-switchRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-m);
+  min-height: var(--tap-target);
+  cursor: pointer;
+}
+
+.ch-switchRow input {
+  width: 1.5rem;
+  height: 1.5rem;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  margin: 0;
+  accent-color: var(--cube-blue);
+}
+
+.ch-panelLink {
+  align-self: flex-start;
+}
+
+/* ---------- Action buttons ---------- */
+
+.ch-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-m);
+}
+
+@media (max-width: 29.99rem) {
+  .ch-actions {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ch-action {
+  min-height: 6rem;
+  width: 100%;
+  border: var(--cube-gap-width) solid var(--cube-gap);
+  border-radius: var(--cube-sticker-radius);
+  font-size: 1.5rem;
+  font-weight: 700;
+  gap: var(--space-m);
+}
+
+.ch-action svg {
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+}
+
+.ch-scan,
+.ch-scan:hover:not(:disabled) {
+  background: var(--cube-blue);
+  border-color: var(--cube-gap);
+  color: var(--cube-on-dark);
+}
+
+.ch-scan:hover:not(:disabled) {
+  background: #00449c; /* darker blue, white text 9:1 */
+}
+
+.ch-talk,
+.ch-talk:hover:not(:disabled) {
+  background: var(--cube-red);
+  border-color: var(--cube-gap);
+  color: var(--cube-on-dark);
+  touch-action: none; /* hold-to-talk must not scroll or open long-press menus */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ch-talk:hover:not(:disabled) {
+  background: #a8182f; /* darker red, white text 7.4:1 */
+}
+
+.ch-talkLive,
+.ch-talkLive:hover:not(:disabled) {
+  background: var(--cube-red-live);
+  animation: ch-recordPulse 1.2s ease-in-out infinite;
+}
+
+@keyframes ch-recordPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(224 38 63 / 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 0.75rem rgb(224 38 63 / 0);
+  }
+}
+
+/* Reduce motion: a steady ring instead of the pulse (the label still says "Recording"). */
+html[data-reduce-motion="true"] .ch-talkLive {
+  animation: none;
+  box-shadow: 0 0 0 0.375rem var(--cube-yellow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ch-talkLive {
+    animation: none;
+    box-shadow: 0 0 0 0.375rem var(--cube-yellow);
+  }
+}
+
+.ch-recDot {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: var(--cube-white);
+  border: 2px solid var(--cube-gap);
+  flex-shrink: 0;
+}
+
+.ch-actionStatus {
+  min-height: 1.6em;
+  grid-column: 1 / -1;
+}
+
+.ch-hiddenInput {
+  display: none;
+}
+
+/* ---------- Card grid ---------- */
+
+.ch-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-m);
+}
+
+@media (min-width: 40rem) {
+  .ch-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .ch-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.ch-grid > li {
+  display: flex;
+}
+
+.ch-card,
+.ch-card:hover:not(:disabled) {
+  width: 100%;
+  min-height: 11rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0;
+  overflow: hidden;
+  text-align: left;
+  font-weight: 400;
+  background: var(--cube-white);
+  color: var(--cube-gap);
+  border: var(--cube-gap-width) solid var(--cube-gap);
+  border-radius: var(--cube-sticker-radius);
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+.ch-card:hover:not(:disabled) {
+  transform: translateY(-3px);
+  box-shadow: 0 0.5rem 0 var(--cube-gap);
+}
+
+.ch-strip {
+  height: 1rem;
+  border-bottom: var(--cube-gap-width) solid var(--cube-gap);
+}
+
+.ch-cardBody {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-s);
+  padding: var(--space-m);
+  flex: 1;
+}
+
+.ch-cardTitle {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.ch-cardDeadline {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-s);
+}
+
+.ch-empty {
+  padding: var(--space-l);
+  border: var(--cube-gap-width) dashed var(--cube-gap);
+  border-radius: var(--cube-sticker-radius);
+  background: var(--cube-white);
+}
+
+/* ---------- Category stickers ---------- */
+
+.ch-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: 0.125rem 0.625rem;
+  border: var(--cube-gap-width) solid var(--cube-gap);
+  border-radius: 0.5rem;
+  font-size: var(--font-size-small);
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.ch-red {
+  background-color: var(--cube-red);
+  color: var(--cube-on-dark);
+}
+
+.ch-orange {
+  background-color: var(--cube-orange);
+  color: var(--cube-gap);
+}
+
+.ch-yellow {
+  background-color: var(--cube-yellow);
+  color: var(--cube-gap);
+}
+
+.ch-green {
+  background-color: var(--cube-green);
+  color: var(--cube-gap);
+}
+
+.ch-blue {
+  background-color: var(--cube-blue);
+  color: var(--cube-on-dark);
+}
+
+.ch-white {
+  background-color: var(--cube-white);
+  color: var(--cube-gap);
+}
+
+/* Colour-blind mode: the icon shows, and each strip gets its own pattern. */
+.ch-cbIcon {
+  display: none;
+}
+
+html[data-colour-blind="true"] .ch-cbIcon {
+  display: inline;
+}
+
+html[data-colour-blind="true"] .ch-strip {
+  height: 1.5rem;
+}
+
+html[data-colour-blind="true"] .ch-strip.ch-red {
+  background-image: repeating-linear-gradient(45deg, rgb(255 255 255 / 0.55) 0 3px, transparent 3px 10px);
+}
+
+html[data-colour-blind="true"] .ch-strip.ch-orange {
+  background-image: radial-gradient(rgb(26 26 26 / 0.55) 2px, transparent 2.5px);
+  background-size: 9px 9px;
+}
+
+html[data-colour-blind="true"] .ch-strip.ch-yellow {
+  background-image: repeating-linear-gradient(90deg, rgb(26 26 26 / 0.45) 0 2px, transparent 2px 9px);
+}
+
+html[data-colour-blind="true"] .ch-strip.ch-green {
+  background-image: repeating-linear-gradient(-45deg, rgb(26 26 26 / 0.45) 0 3px, transparent 3px 10px);
+}
+
+html[data-colour-blind="true"] .ch-strip.ch-blue {
+  background-image: repeating-linear-gradient(0deg, rgb(255 255 255 / 0.55) 0 2px, transparent 2px 8px);
+}
+
+html[data-colour-blind="true"] .ch-strip.ch-white {
+  background-image: repeating-linear-gradient(45deg, rgb(26 26 26 / 0.35) 0 2px, transparent 2px 6px),
+    repeating-linear-gradient(-45deg, rgb(26 26 26 / 0.35) 0 2px, transparent 2px 6px);
+}
+
+/* ---------- Deadlines ---------- */
+
+.ch-due {
+  font-weight: 600;
+}
+
+.ch-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.5rem;
+  border: var(--cube-gap-width) solid var(--cube-gap);
+  border-radius: 999px;
+  font-size: var(--font-size-small);
+  font-weight: 700;
+}
+
+.ch-soon {
+  background: var(--cube-yellow);
+  color: var(--cube-gap);
+}
+
+.ch-overdue {
+  background: var(--cube-red);
+  color: var(--cube-on-dark);
+}
+
+/* ---------- Modal ---------- */
+
+.ch-modal {
+  width: min(42rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  padding: 0;
+  border: var(--cube-gap-width) solid var(--cube-gap);
+  border-radius: var(--cube-sticker-radius);
+  background: var(--cube-white);
+  color: var(--cube-gap);
+  overflow: auto;
+}
+
+.ch-modal::backdrop {
+  background: rgb(26 26 26 / 0.6);
+}
+
+.ch-modal[open] {
+  animation: ch-modalIn 160ms ease-out;
+}
+
+@keyframes ch-modalIn {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.ch-modalStrip {
+  height: 0.75rem;
+  border-bottom: var(--cube-gap-width) solid var(--cube-gap);
+}
+
+.ch-modalBody {
+  position: relative;
+  padding: var(--space-l);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-m);
+}
+
+.ch-modalTitle {
+  font-size: var(--font-size-h1);
+  padding-right: 3.5rem; /* room for the close button */
+}
+
+.ch-closeButton,
+.ch-closeButton:hover:not(:disabled) {
+  position: absolute;
+  top: var(--space-m);
+  right: var(--space-m);
+  width: 2.75rem;
+  height: 2.75rem;
+  min-width: 2.75rem;
+  padding: 0;
+  border-radius: 50%;
+  border: var(--cube-gap-width) solid var(--cube-gap);
+  background: var(--cube-white);
+  color: var(--cube-gap);
+}
+
+.ch-closeButton:hover:not(:disabled) {
+  background: var(--cube-yellow);
+}
+
+.ch-closeButton svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.ch-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.ch-label {
+  font-size: var(--font-size-small);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #52525b;
+}
+
+.ch-tags {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.ch-tag {
+  padding: 0.125rem 0.625rem;
+  border: 1px solid var(--cube-gap);
+  border-radius: 999px;
+  background: var(--cube-page);
+  font-size: var(--font-size-small);
+}
+
+.ch-deadlineBox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-s);
+  padding: var(--space-s) var(--space-m);
+  border: var(--cube-gap-width) solid var(--cube-gap);
+  border-radius: 0.5rem;
+  font-weight: 600;
+}
+
+.ch-description {
+  white-space: pre-line;
+}
+
+/* ---------- High contrast ---------- */
+
+html[data-high-contrast="true"] .ch-page,
+html[data-high-contrast="true"] .ch-card,
+html[data-high-contrast="true"] .ch-modal,
+html[data-high-contrast="true"] .ch-panel,
+html[data-high-contrast="true"] .ch-empty,
+html[data-high-contrast="true"] .ch-placeholder,
+html[data-high-contrast="true"] .ch-settingsButton,
+html[data-high-contrast="true"] .ch-closeButton,
+html[data-high-contrast="true"] .ch-tag,
+html[data-high-contrast="true"] .ch-deadlineBox.ch-plain {
+  background: #000000;
+  color: #ffffff;
+  border-color: #ffffff;
+}
+
+html[data-high-contrast="true"] .ch-muted,
+html[data-high-contrast="true"] .ch-label {
+  color: #ffffff;
+}
+
+html[data-high-contrast="true"] .ch-nav {
+  background: #000000;
+  box-shadow: inset 0 0 0 2px #ffffff;
+}
+
+html[data-high-contrast="true"] .ch-card:hover:not(:disabled) {
+  box-shadow: 0 0.5rem 0 #ffffff;
+}
+
+html[data-high-contrast="true"] .ch-settingsButton:hover:not(:disabled),
+html[data-high-contrast="true"] .ch-closeButton:hover:not(:disabled),
+html[data-high-contrast="true"] .ch-settingsButton[aria-expanded="true"] {
+  background: #ffff00;
+  color: #000000;
+}
+
+html[data-high-contrast="true"] .ch-segment span {
+  border-color: #ffffff;
+}
+
+html[data-high-contrast="true"] .ch-modal::backdrop {
+  background: rgb(0 0 0 / 0.85);
+}
