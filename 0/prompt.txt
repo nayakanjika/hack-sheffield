@@ -1,0 +1,58 @@
+Build the logged-in home screen for my Hack Sheffield , plus a detail modal that opens when you click a card. Use the existing project stack. ONLY EDIT THE FILES THAT I CREATED AND WORKED ON AND NOTHING ELSE
+
+## Colour scheme: Rubik's cube
+Use the six classic cube colours as the palette. Define them once as theme tokens (CSS variables / Tailwind config):
+- Red #C41E3A
+- Orange #FF5800
+- Yellow #FFD500
+- Green #009E60
+- Blue #0051BA
+- White #FFFFFF
+Use them as solid, punchy blocks, like cube stickers, with rounded corners and a thin dark border/gap (#1A1A1A).
+- Give each category its own cube colour (card accent or top strip, plus the category chip in the modal).
+- Scan button: blue. Hold to Talk button: red (brighter or pulsing while recording).
+- Nav pill: dark background with white text, and the active segment uses one cube colour.
+- Background: white or very light grey, so the colours pop.
+- All text must meet WCAG AA contrast. Use dark text on yellow, orange and white, and white text on red, green and blue.
+
+## Home page (after login)
+
+**Top bar**
+- Top-left: a circular accessibility settings button with an asterisk icon inside a circle, aria-label "Accessibility settings". It opens a settings panel with:
+  - Text size: small / medium / large
+  - High contrast mode
+  - Reduce motion (turns off the pulse and other animations)
+  - Colour-blind friendly mode, which adds a pattern or icon to each category colour so colour isn't the only signal
+  Settings apply app-wide instantly and persist in localStorage.
+- Top-right: one pill-shaped segmented nav with three parts: "User" | "Backend" | "Out".
+  - User opens the profile page.
+  - Backend opens the admin/backend view. Use a placeholder route.
+  - Out logs the user out.
+
+**Action row** (below the top bar)
+- Left: a large rectangular "Scan" button. For now it opens the camera/file picker to upload an image or document, then calls `onScan(file)`.
+- Right: a large rectangular "Hold to Talk" button. While it's held down, record audio with the MediaRecorder API, and show a clear recording state. On release, stop and call `onVoice(blob)`. It must work with both mouse and touch (pointer events) and also with the keyboard (hold Space/Enter).
+
+**Card grid**
+- A responsive grid of item cards: 4 columns on desktop, 2 on tablet, 1 on mobile. The page scrolls vertically when there are more cards.
+- Each card shows the title, the category (in its cube colour) and the deadline.
+- Clicking a card opens the detail modal.
+
+## Detail modal
+- A centred modal over a dimmed backdrop, with a circular close (X) button in its top-right corner.
+- Content, top to bottom:
+  - **Title** (large)
+  - **Category**, as a coloured chip
+  - **Summary words**, shown as small tags/chips
+  - **Deadline**, formatted nicely, with a highlight if it's soon or overdue
+  - **Description**, the full text
+  - Room for extra fields later
+- It closes on X, on a backdrop click or on Esc. Trap focus while it's open.
+
+## Data
+- Item type: `{ id, title, category, summaryWords: string[], deadline: ISO date string, description }`.
+- Seed about 8 realistic mock items across a few categories so the grid shows several colours, and keep the data in one module so I can swap in a real API later.
+- Leave `onScan` and `onVoice` as clearly marked TODO stubs that log their input.
+
+## Build
+Split it into components (TopBar, AccessibilityPanel, ActionButtons, CardGrid, ItemCard, ItemModal), run it, and make sure it builds with no errors.

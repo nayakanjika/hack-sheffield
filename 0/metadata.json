@@ -1,0 +1,96 @@
+{
+  "cli_version": "0.13.5",
+  "checkpoint_id": "01M8J1C1AQZHHQ6FKS903E8YF6",
+  "session_id": "e28418fd-fcf3-4ae9-a33f-cebbc7f4d577",
+  "strategy": "manual-commit",
+  "created_at": "2026-11-28T21:35:57.6427551Z",
+  "branch": "anjika/cube-home",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "app/backend/page.tsx",
+    "app/home/page.tsx",
+    "app/profile/page.tsx",
+    "components/home/AccessibilityPanel.tsx",
+    "components/home/ActionButtons.tsx",
+    "components/home/CardGrid.tsx",
+    "components/home/CategoryChip.tsx",
+    "components/home/DeadlineBadge.tsx",
+    "components/home/HomeShell.tsx",
+    "components/home/ItemCard.tsx",
+    "components/home/ItemModal.tsx",
+    "components/home/TopBar.tsx",
+    "components/home/icons.tsx",
+    "lib/items.ts"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-opus-5-5",
+  "turn_id": "d4e6cff7ca40",
+  "checkpoint_transcript_start": 833,
+  "transcript_lines_at_start": 833,
+  "compact_transcript_start": 123,
+  "token_usage": {
+    "input_tokens": 84,
+    "cache_creation_tokens": 88783,
+    "cache_read_tokens": 7935632,
+    "output_tokens": 53308,
+    "api_call_count": 40
+  },
+  "session_token_usage": {
+    "input_tokens": 314,
+    "cache_creation_tokens": 249046,
+    "cache_read_tokens": 15878013,
+    "output_tokens": 98389,
+    "api_call_count": 137
+  },
+  "redaction": {
+    "replacements": 63,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 4,
+      "credentialed_uri": 0,
+      "entropy": 44,
+      "key_context": 19,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "skill_events_version": 1,
+  "skill_events": [
+    {
+      "id": "claude-skill-toolu_014k45WANz537m27DrbgWihe",
+      "event_type": "tool_invocation",
+      "skill": {
+        "name": "run"
+      },
+      "source": {
+        "agent": "claude-code",
+        "signal": "skill_tool_use",
+        "confidence": "explicit"
+      },
+      "turn_id": "b7039ec6853e",
+      "transcript_anchor": {
+        "unit": "line",
+        "start": 316,
+        "end": 317,
+        "entry_ids": [
+          "8257c718-344a-49ec-a5c0-52b97225bff6"
+        ],
+        "tool_use_id": "toolu_014k45WANz537m27DrbgWihe"
+      },
+      "native": {
+        "tool_name": "Skill",
+        "tool_use_id": "toolu_014k45WANz537m27DrbgWihe"
+      },
+      "collapse": {
+        "target": "tool_pair",
+        "label": "Skill: run",
+        "default_collapsed": true
+      }
+    }
+  ],
+  "session_metrics": {
+    "turn_count": 17
+  }
+}
