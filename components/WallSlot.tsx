@@ -18,8 +18,12 @@ export interface WallProps {
 export default function WallSlot({ letters, onOpen, highlightId }: WallProps) {
   const highlightRef = useRef<HTMLButtonElement>(null);
 
+  // Only take focus when the highlight comes from the URL (?highlight=, e.g. voice search),
+  // not when a letter was picked in the folder tree, so focus stays where the user is.
   useEffect(() => {
-    if (highlightId) highlightRef.current?.focus();
+    if (highlightId && highlightId === new URLSearchParams(location.search).get("highlight")) {
+      highlightRef.current?.focus();
+    }
   }, [highlightId]);
 
   return (

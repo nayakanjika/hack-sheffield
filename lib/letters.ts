@@ -2,13 +2,30 @@
 // Uses lib/cube/fake.ts (in memory, resets on reload) until the real lib/cube has applyChange and
 // flushSync; then change the import below to "@/lib/cube". Same signatures either way.
 
+import Cube from "cubejs";
 import * as cube from "@/lib/cube/fake";
+import { applyMoves } from "@/lib/cube/moves";
 import type { TreeNode } from "@/lib/cube/types";
 import { drawerLabel } from "@/lib/modes";
 import type { DrawerKey, LetterRecord } from "@/lib/types";
 
-export type { Change, TreeNode } from "@/lib/cube/types";
-export const { loadTree, fileLetter, createFolder, applyChange, flushSync, onEntries, syncStatus } = cube;
+export type { Change, Entry, SyncStatus, TreeNode } from "@/lib/cube/types";
+export const {
+  loadTree,
+  fileLetter,
+  createFolder,
+  applyChange,
+  flushSync,
+  onEntries,
+  syncStatus,
+  getLog,
+  cubeMoves,
+} = cube;
+
+/** A cube's 54-char facelet string after replaying its moves from solved. */
+export function faceletsFor(moves: string[]): string {
+  return new Cube(applyMoves(moves)).asString();
+}
 
 /** A filed letter: its decrypted record plus its node in the tree (node.id is what applyChange takes). */
 export interface LoadedLetter {

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
+import { BackendPanels, CubeLogPanel, OutsiderWall } from "@/components/Backend";
 import ChangesBar from "@/components/ChangesBar";
 import FolderTree from "@/components/FolderTree";
 import LetterView from "@/components/LetterView";
@@ -97,7 +98,11 @@ function Home() {
   const wide = useSyncExternalStore(subscribeWide, () => matchMedia(WIDE).matches, () => false);
   const [letters, setLetters] = useState<LoadedLetter[] | null>(null);
   const [query, setQuery] = useState("");
-  const [picked, setPicked] = useState<string | null>(null);
+  const [mode, setMode] = useState<"user" | "backend" | "outsider">("user");
+  // A pick (tree or wall click) holds until a new ?highlight= arrives (e.g. from voice search).
+  const [pick, setPick] = useState<{ id: string; url: string | null } | null>(null);
+  const picked = pick && pick.url === highlightId ? pick.id : null;
+  const setPicked = (id: string) => setPick({ id, url: highlightId });
 
   useEffect(() => {
     let active = true;
@@ -139,26 +144,50 @@ function Home() {
         <Link href="/scan" className="button-link big">
           <span aria-hidden="true">📷</span> Scan a letter
         </Link>
-        <div className="field">
-          <label htmlFor="letter-search">Search your letters</label>
-          <input
-            id="letter-search"
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </div>
-        <VoiceSearch view={shownView} />
+        {mode !== "outsider" && (
+          <>
+            <div className="field">
+              <label htmlFor="letter-search">Search your letters</label>
+              <input
+                id="letter-search"
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </div>
+            <VoiceSearch view={shownView} />
+          </>
+        )}
+        {wide && (
+          <div role="group" aria-label="View as" className="toggle">
+            {(["user", "backend", "outsider"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                className={mode === m ? "toggle-on" : "secondary"}
+                aria-pressed={mode === m}
+                onClick={() => setMode(m)}
+              >
+                {mode === m && <span aria-hidden="true">✓</span>}
+                {m === "user" ? "User" : m === "backend" ? "Backend" : "Outsider"}
+              </button>
+            ))}
+          </div>
+        )}
       </header>
 
       {wide && <ChangesBar />}
 
-      <nav className="shell-tree" aria-label="Folders">
-        <FolderTree onPick={setPicked} />
-      </nav>
+      {mode !== "outsider" && (
+        <nav className="shell-tree" aria-label="Folders">
+          <FolderTree onPick={setPicked} />
+        </nav>
+      )}
 
       <main className="shell-centre" aria-label={shownView === "wall" ? "Cube wall" : "Letters"}>
-      {letters === null ? (
+      {mode === "outsider" ? (
+        <OutsiderWall />
+      ) : letters === null ? (
         <p aria-live="polite">Loading your letters…</p>
       ) : letters.length === 0 ? (
         <p>
@@ -222,8 +251,15 @@ function Home() {
       )}
       </main>
 
-      <aside className="shell-letter" aria-label="Selected letter">
-        {selected ? (
+      <aside
+        className="shell-letter"
+        aria-label={mode === "user" ? "Selected letter" : mode === "backend" ? "Backend" : "CubeLog"}
+      >
+        {mode === "backend" ? (
+          <BackendPanels />
+        ) : mode === "outsider" ? (
+          <CubeLogPanel />
+        ) : selected ? (
           <LetterView key={selected.record.id} letter={selected} panel />
         ) : (
           <p className="muted">Choose a letter on the wall to read it here.</p>

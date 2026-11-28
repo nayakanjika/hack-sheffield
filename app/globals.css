@@ -517,6 +517,64 @@ fieldset .checkbox {
     gap: var(--space-xs);
   }
 
+  .backend-panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-s);
+    margin-bottom: var(--space-l);
+  }
+
+  .cubelog {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 20rem;
+    overflow-y: auto;
+  }
+
+  .cubelog-entry {
+    display: block;
+    width: 100%;
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: var(--font-size-small);
+    font-weight: 400;
+    text-align: left;
+  }
+
+  button.cubelog-entry {
+    justify-content: flex-start;
+    background: var(--colour-bg);
+    color: var(--colour-text);
+    border: 2px solid transparent;
+  }
+
+  button.cubelog-entry:hover:not(:disabled) {
+    background: var(--colour-surface);
+    border-color: var(--colour-border);
+  }
+
+  .mono {
+    font-family: ui-monospace, Consolas, monospace;
+    overflow-wrap: anywhere;
+  }
+
+  .cube-3d-view {
+    min-height: 12rem;
+    border: 2px dashed var(--colour-border);
+    border-radius: var(--radius);
+  }
+
+  .outsider-tile {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: 6rem;
+    padding: var(--space-m);
+    border: 2px solid var(--colour-border);
+    border-radius: var(--radius);
+    background: var(--colour-surface);
+  }
+
   .letter-panel {
     display: flex;
     flex-direction: column;
