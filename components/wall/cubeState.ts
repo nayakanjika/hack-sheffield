@@ -1,93 +1,146 @@
+// A small Rubik's cube model: 26 blocks, each with a position (-1, 0 or 1 on each axis) and a rotation.
+// Stickers are glued to their block, so turning a layer carries its stickers round with it.
+
 import * as THREE from "three";
 
 export type Sticker = "U" | "D" | "F" | "B" | "R" | "L";
 
 export const STICKER_COLOURS: Record<Sticker, string> = {
-  U: "#F1EFE8", D: "#EF9F27", F: "#1D9E75", B: "#185FA5", R: "#D85A30", L: "#534AB7",
+  U: "#F1EFE8",
+  D: "#EF9F27",
+  F: "#1D9E75",
+  B: "#185FA5",
+  R: "#D85A30",
+  L: "#534AB7",
 };
 
-interface Cubie {
-  p: THREE.Vector3;
-  q: THREE.Quaternion;
-  stickers: (Sticker | null)[];
+const FACES_BY_NORMAL: { normal: [number, number, number]; face: Sticker }[] = [
+  { normal: [0, 1, 0], face: "U" },
+  { normal: [0, -1, 0], face: "D" },
+  { normal: [1, 0, 0], face: "R" },
+  { normal: [-1, 0, 0], face: "L" },
+  { normal: [0, 0, 1], face: "F" },
+  { normal: [0, 0, -1], face: "B" },
+];
+
+export interface StickerInfo {
+  index: number;
+  colour: string;
+  local: THREE.Matrix4;
 }
 
-const DIRS = [
-  new THREE.Vector3(1, 0, 0), new THREE.Vector3(-1, 0, 0),
-  new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, -1, 0),
-  new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0, -1),
-];
-const AXES = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
-const MOVES: Record<string, ["x" | "y" | "z", number, number]> = {
-  U: ["y", 1, -1], D: ["y", -1, 1], R: ["x", 1, -1], L: ["x", -1, 1], F: ["z", 1, -1], B: ["z", -1, 1],
-};
+export interface Block {
+  home: [number, number, number];
+  stickers: StickerInfo[];
+}
 
-export function solvedCube(): Cubie[] {
-  const cubies: Cubie[] = [];
-  for (let x = -1; x <= 1; x++)
-    for (let y = -1; y <= 1; y++)
+const STICKER_OUT = 0.48;
+const FORWARD = new THREE.Vector3(0, 0, 1);
+
+function buildBlocks(): Block[] {
+  const blocks: Block[] = [];
+  let index = 0;
+  for (let x = -1; x <= 1; x++) {
+    for (let y = -1; y <= 1; y++) {
       for (let z = -1; z <= 1; z++) {
         if (x === 0 && y === 0 && z === 0) continue;
-        cubies.push({
-          p: new THREE.Vector3(x, y, z),
-          q: new THREE.Quaternion(),
-          stickers: [x === 1 ? "R" : null, x === -1 ? "L" : null, y === 1 ? "U" : null, y === -1 ? "D" : null, z === 1 ? "F" : null, z === -1 ? "B" : null],
-        });
+        const home: [number, number, number] = [x, y, z];
+        const stickers: StickerInfo[] = [];
+        for (const { normal, face } of FACES_BY_NORMAL) {
+          const axis = normal.findIndex((v) => v !== 0);
+          if (home[axis] !== normal[axis]) continue;
+          const n = new THREE.Vector3(...normal);
+          const local = new THREE.Matrix4().compose(
+            n.clone().multiplyScalar(STICKER_OUT),
+            new THREE.Quaternion().setFromUnitVectors(FORWARD, n),
+            new THREE.Vector3(1, 1, 1),
+          );
+          stickers.push({ index: index++, colour: STICKER_COLOURS[face], local });
+        }
+        blocks.push({ home, stickers });
       }
-  return cubies;
-}
-
-function snap(q: THREE.Quaternion) {
-  const m = new THREE.Matrix4().makeRotationFromQuaternion(q);
-  const e = m.elements;
-  for (let i = 0; i < 16; i++) e[i] = Math.round(e[i]);
-  q.setFromRotationMatrix(m);
-}
-
-export function applyMoves(cube: Cubie[], moves: string) {
-  for (const move of moves.trim().split(/\s+/)) {
-    const def = MOVES[move[0]];
-    if (!def) continue;
-    const [axis, layer, sign] = def;
-    const turns = move.includes("2") ? 2 : 1;
-    const angle = sign * (Math.PI / 2) * turns * (move.includes("'") ? -1 : 1);
-    const rotation = new THREE.Quaternion().setFromAxisAngle(AXES[axis], angle);
-    for (const c of cube) {
-      if (Math.round(c.p[axis]) !== layer) continue;
-      c.p.applyQuaternion(rotation).round();
-      c.q.premultiply(rotation);
-      snap(c.q);
     }
   }
-  return cube;
+  return blocks;
 }
 
-function cellOf(face: number, p: THREE.Vector3): [number, number] {
-  const { x, y, z } = p;
-  const cells: [number, number][] = [[1 - z, 1 - y], [z + 1, 1 - y], [x + 1, z + 1], [x + 1, 1 - z], [x + 1, 1 - y], [1 - x, 1 - y]];
-  return cells[face];
+export const CUBIES = buildBlocks();
+export const STICKERS_PER_CUBE = CUBIES.reduce((total, b) => total + b.stickers.length, 0);
+
+export interface CubeState {
+  pos: Int8Array;
+  quat: THREE.Quaternion[];
 }
 
-export function faceTextures(cube: Cubie[]): THREE.CanvasTexture[] {
-  return DIRS.map((normal, face) => {
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 48;
-    const g = canvas.getContext("2d")!;
-    g.fillStyle = "#2C2C2A";
-    g.fillRect(0, 0, 48, 48);
-    for (const c of cube) {
-      if (Math.round(c.p.dot(normal)) !== 1) continue;
-      c.stickers.forEach((sticker, i) => {
-        if (!sticker) return;
-        const facing = DIRS[i].clone().applyQuaternion(c.q).round();
-        if (!facing.equals(normal)) return;
-        const [col, row] = cellOf(face, c.p);
-        g.fillStyle = STICKER_COLOURS[sticker];
-        g.fillRect(col * 16 + 1.5, row * 16 + 1.5, 13, 13);
-      });
-    }
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    return texture;
-  });
+export function solvedState(): CubeState {
+  const pos = new Int8Array(CUBIES.length * 3);
+  CUBIES.forEach((b, i) => pos.set(b.home, i * 3));
+  return { pos, quat: CUBIES.map(() => new THREE.Quaternion()) };
+}
+
+export const splitMoves = (moves: string) => moves.trim().split(/\s+/).filter(Boolean);
+
+export interface Turn {
+  axis: 0 | 1 | 2;
+  layer: -1 | 1;
+  quarters: number;
+}
+
+const FACES: Record<string, { axis: 0 | 1 | 2; layer: -1 | 1; dir: number }> = {
+  U: { axis: 1, layer: 1, dir: -1 },
+  D: { axis: 1, layer: -1, dir: 1 },
+  R: { axis: 0, layer: 1, dir: -1 },
+  L: { axis: 0, layer: -1, dir: 1 },
+  F: { axis: 2, layer: 1, dir: -1 },
+  B: { axis: 2, layer: -1, dir: 1 },
+};
+
+const parsed = new Map<string, Turn | null>();
+
+export function parseMove(move: string): Turn | null {
+  const cached = parsed.get(move);
+  if (cached !== undefined) return cached;
+  const face = FACES[move[0]];
+  let turn: Turn | null = null;
+  if (face) {
+    const amount = move.includes("2") ? 2 : 1;
+    const sign = move.includes("'") ? -1 : 1;
+    turn = { axis: face.axis, layer: face.layer, quarters: face.dir * sign * amount };
+  }
+  parsed.set(move, turn);
+  return turn;
+}
+
+const AXES = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)];
+const turnQuat = new THREE.Quaternion();
+
+function rotateQuarter(pos: Int8Array, o: number, axis: number) {
+  const x = pos[o];
+  const y = pos[o + 1];
+  const z = pos[o + 2];
+  if (axis === 0) {
+    pos[o + 1] = -z;
+    pos[o + 2] = y;
+  } else if (axis === 1) {
+    pos[o] = z;
+    pos[o + 2] = -x;
+  } else {
+    pos[o] = -y;
+    pos[o + 1] = x;
+  }
+}
+
+export function applyMove(state: CubeState, move: string) {
+  const turn = parseMove(move);
+  if (!turn) return;
+  const quarters = ((turn.quarters % 4) + 4) % 4;
+  if (quarters === 0) return;
+  turnQuat.setFromAxisAngle(AXES[turn.axis], (turn.quarters * Math.PI) / 2);
+  const { pos, quat } = state;
+  for (let b = 0; b < quat.length; b++) {
+    const o = b * 3;
+    if (pos[o + turn.axis] !== turn.layer) continue;
+    for (let r = 0; r < quarters; r++) rotateQuarter(pos, o, turn.axis);
+    quat[b].premultiply(turnQuat).normalize();
+  }
 }

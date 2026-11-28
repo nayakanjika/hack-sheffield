@@ -4,18 +4,24 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
-import type { TreeNode } from "./types";
-import { computeLayout, CUBE, FLOOR_D, FLOOR_W, PALLET_H, ZONE_TOP, type CubeSlot, type Pallet, type Zone } from "./layout";
-import { applyMoves, faceTextures, solvedCube } from "./cubeState";
+import type { TreeNode, View } from "./types";
+import {
+  computeLayout, FLOOR_D, FLOOR_W, PALLET_H, ZONE_TOP,
+  type CubeSlot, type Pallet, type Zone,
+} from "./layout";
+import { splitMoves } from "./cubeState";
+import CubeField, { CHANGE_STEP, roleColour, STEP } from "./CubeField";
 
 const ZONE_COLOURS = ["#9FE1CB", "#CECBF6", "#F4C0D1", "#F5C4B3", "#B5D4F4", "#C0DD97"];
-const BOX = new THREE.BoxGeometry(1, 1, 1);
-const STEP = 0.06;
-const CHANGE_STEP = 0.12;
 const NO_EXTRA: Record<number, string> = {};
+const NO_FLAGS: Record<number, boolean> = {};
 const SR_ONLY: CSSProperties = {
   position: "absolute", width: 1, height: 1, padding: 0, margin: -1,
   overflow: "hidden", clip: "rect(0, 0, 0, 0)", whiteSpace: "nowrap", border: 0,
+};
+const CARD: CSSProperties = {
+  background: "#FFFFFF", border: "1px solid #D3D1C7", borderRadius: 10, padding: "10px 14px",
+  font: "14px sans-serif", color: "#2C2C2A", boxShadow: "0 2px 8px rgba(0, 0, 0, 0.08)",
 };
 
 type StartRef = { current: number | null };
@@ -23,22 +29,23 @@ type StartRef = { current: number | null };
 const progress = (t: number, start: number, duration: number) => Math.min(1, Math.max(0, (t - start) / duration));
 const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const timeNow = (startRef: StartRef, elapsed: number) => (startRef.current === null ? Infinity : elapsed - startRef.current);
-const splitMoves = (moves: string) => moves.trim().split(/\s+/).filter(Boolean);
 
-function materialsFor(moves: string[], steps: number) {
-  return faceTextures(applyMoves(solvedCube(), moves.slice(0, steps).join(" "))).map(
-    (map) => new THREE.MeshStandardMaterial({ map }),
-  );
-}
-
-function disposeMaterials(materials: THREE.Material[]) {
-  for (const m of materials) {
-    (m as THREE.MeshStandardMaterial).map?.dispose();
-    m.dispose();
+// Groups a letter's cubes by Chris's role, e.g. "header 12 · data 13–24 · checksum 25".
+function roleSummary(slots: CubeSlot[]) {
+  const groups = new Map<string, number[]>();
+  for (const s of slots) {
+    const role = String(s.role);
+    const list = groups.get(role) ?? [];
+    list.push(s.position);
+    groups.set(role, list);
   }
+  return Array.from(groups)
+    .map(([role, list]) => `${role} ${list.length > 1 ? `${list[0]}–${list[list.length - 1]}` : list[0]}`)
+    .join(" · ");
 }
 
 interface FileInfo { node: TreeNode; folderName: string }
+interface Info { title: string; detail: string; note?: string }
 
 function indexFiles(tree: TreeNode): Map<number, FileInfo> {
   const files = new Map<number, FileInfo>();
@@ -52,7 +59,19 @@ function indexFiles(tree: TreeNode): Map<number, FileInfo> {
   return files;
 }
 
-function describe({ node, folderName }: FileInfo) {
+function filesUnder(tree: TreeNode): Map<number, number[]> {
+  const map = new Map<number, number[]>();
+  const walk = (node: TreeNode): number[] => {
+    if (node.kind === "file") return [node.id];
+    const ids = node.children.flatMap(walk);
+    map.set(node.id, ids);
+    return ids;
+  };
+  walk(tree);
+  return map;
+}
+
+function describe({ node, folderName }: FileInfo): Info {
   const deadline = node.record?.deadline;
   const due = deadline
     ? `due ${new Date(deadline).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}`
@@ -60,6 +79,17 @@ function describe({ node, folderName }: FileInfo) {
   const count = (node.record?.flags ?? []).filter((f) => f.severity === "warning").length;
   const warnings = count ? ` · ${count} warning${count > 1 ? "s" : ""}` : "";
   return { title: `${folderName} › ${node.name}`, detail: `${node.ownCubes} cubes · ${due}${warnings}` };
+}
+
+function describeBackend({ node, folderName }: FileInfo, slots: CubeSlot[], unsynced: Record<number, boolean>): Info {
+  if (!slots.length) return { title: `Node #${node.id}`, detail: "No cubes yet" };
+  const waiting = slots.filter((s) => unsynced[s.position]).length;
+  const chain = waiting ? `${waiting} cube${waiting > 1 ? "s" : ""} not on Solana yet` : "All cubes on Solana";
+  return {
+    title: `Node #${node.id} · positions ${slots[0].position}–${slots[slots.length - 1].position}`,
+    detail: roleSummary(slots),
+    note: `${chain} · decoded on this device as ${folderName} › ${node.name}`,
+  };
 }
 
 interface Timeline {
@@ -200,6 +230,8 @@ function Label({ text, position }: { text: string; position: [number, number, nu
     return { texture: map, aspect: width / 80 };
   }, [text]);
 
+  useEffect(() => () => texture.dispose(), [texture]);
+
   return (
     <sprite position={position} scale={[2.8 * aspect, 2.8, 1]} renderOrder={10}>
       <spriteMaterial map={texture} depthTest={false} transparent />
@@ -207,7 +239,7 @@ function Label({ text, position }: { text: string; position: [number, number, nu
   );
 }
 
-function ZoneFloor({ zone, start, startRef }: { zone: Zone; start: number; startRef: StartRef }) {
+function ZoneFloor({ zone, text, start, startRef }: { zone: Zone; text: string; start: number; startRef: StartRef }) {
   const floor = useRef<THREE.Mesh>(null);
   const label = useRef<THREE.Group>(null);
   useFrame((state) => {
@@ -226,7 +258,7 @@ function ZoneFloor({ zone, start, startRef }: { zone: Zone; start: number; start
         <meshStandardMaterial color={ZONE_COLOURS[zone.colourIndex % ZONE_COLOURS.length]} />
       </mesh>
       <group ref={label}>
-        <Label text={`${zone.name} · ${zone.totalCubes}`} position={[(zone.x0 + zone.x1) / 2, 14, zone.z0]} />
+        <Label text={text} position={[(zone.x0 + zone.x1) / 2, 14, zone.z0]} />
       </group>
     </group>
   );
@@ -259,87 +291,12 @@ function PalletMesh({
   );
 }
 
-function Cube({
-  slot, moves, extra, drop, scramble, changeDelay, startRef, changeRef, handlers,
-}: {
-  slot: CubeSlot; moves: string; extra: string; drop: number; scramble: number; changeDelay: number;
-  startRef: StartRef; changeRef: StartRef; handlers: PickHandlers;
-}) {
-  const ref = useRef<THREE.Mesh>(null);
-  const list = useMemo(() => splitMoves(moves), [moves]);
-  const extraList = useMemo(() => splitMoves(extra), [extra]);
-  const all = useMemo(() => [...list, ...extraList], [list, extraList]);
-  const finalMaterials = useMemo(() => materialsFor(list, list.length), [list]);
-  const shownSteps = useRef(list.length);
-  const tempMaterials = useRef<THREE.Material[] | null>(null);
-
-  useEffect(() => {
-    shownSteps.current = list.length;
-    if (tempMaterials.current) {
-      disposeMaterials(tempMaterials.current);
-      tempMaterials.current = null;
-    }
-  }, [finalMaterials, list.length]);
-
-  useFrame((state) => {
-    const mesh = ref.current;
-    if (!mesh) return;
-    const elapsed = state.clock.elapsedTime;
-    const t = timeNow(startRef, elapsed);
-    const d = ease(progress(t, drop, 0.3));
-    const baseSteps = Math.min(list.length, Math.max(0, Math.floor((t - scramble) / STEP)));
-
-    let extraSteps = 0;
-    let changeTime = 0;
-    if (extraList.length && changeRef.current !== null && baseSteps === list.length) {
-      changeTime = elapsed - changeRef.current - changeDelay;
-      extraSteps = Math.min(extraList.length, Math.max(0, Math.floor(changeTime / CHANGE_STEP)));
-    }
-
-    const scrambling = baseSteps > 0 && baseSteps < list.length;
-    const changing = extraSteps > 0 && extraSteps < extraList.length;
-    const pulse = scrambling
-      ? 1 + 0.08 * Math.sin(((t - scramble) / STEP) * Math.PI) ** 2
-      : changing
-        ? 1 + 0.15 * Math.sin((changeTime / CHANGE_STEP) * Math.PI) ** 2
-        : 1;
-
-    mesh.visible = d > 0;
-    mesh.scale.setScalar(CUBE * Math.max(d, 0.001) * pulse);
-    mesh.position.y = slot.y + 6 * (1 - d);
-
-    const shown = baseSteps + extraSteps;
-    if (shown !== shownSteps.current) {
-      shownSteps.current = shown;
-      if (tempMaterials.current) {
-        disposeMaterials(tempMaterials.current);
-        tempMaterials.current = null;
-      }
-      if (shown === list.length) {
-        mesh.material = finalMaterials;
-      } else {
-        tempMaterials.current = materialsFor(all, shown);
-        mesh.material = tempMaterials.current;
-      }
-    }
-  });
-
-  return (
-    <mesh
-      ref={ref}
-      position={[slot.x, slot.y, slot.z]}
-      scale={CUBE}
-      geometry={BOX}
-      material={finalMaterials}
-      {...pickProps(slot.nodeId, handlers)}
-    />
-  );
-}
-
 export default function CubeWall({
   tree,
   moves,
   extra = NO_EXTRA,
+  unsynced = NO_FLAGS,
+  view = "user",
   changeToken = 0,
   onChangeDone,
   onOpen,
@@ -348,17 +305,67 @@ export default function CubeWall({
   tree: TreeNode;
   moves: Record<number, string>;
   extra?: Record<number, string>;
+  unsynced?: Record<number, boolean>;
+  view?: View;
   changeToken?: number;
   onChangeDone?: () => void;
   onOpen?: (nodeId: number) => void;
   highlightId?: number | null;
 }) {
+  const outsider = view === "outsider";
   const layout = useMemo(() => computeLayout(tree), [tree]);
   const files = useMemo(() => indexFiles(tree), [tree]);
+  const folderFiles = useMemo(() => filesUnder(tree), [tree]);
   const timeline = useMemo(
     () => buildTimeline(layout.zones, layout.pallets, layout.cubes, moves),
     [layout, moves],
   );
+  const reduceMotion = useMemo(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches, []);
+
+  const nodeSlots = useMemo(() => {
+    const map = new Map<number, CubeSlot[]>();
+    for (const c of layout.cubes) {
+      const list = map.get(c.nodeId) ?? [];
+      list.push(c);
+      map.set(c.nodeId, list);
+    }
+    for (const list of map.values()) list.sort((a, b) => a.position - b.position);
+    return map;
+  }, [layout]);
+
+  const rolesPresent = useMemo(
+    () => Array.from(new Set(layout.cubes.map((c) => String(c.role)))),
+    [layout],
+  );
+
+  // Outsider view: every cube in one plain grid, in position order.
+  const flatSlots = useMemo(() => {
+    const sorted = [...layout.cubes].sort((a, b) => a.position - b.position);
+    const n = sorted.length;
+    const cols = Math.max(1, Math.ceil(Math.sqrt((n * FLOOR_W) / FLOOR_D)));
+    const rows = Math.max(1, Math.ceil(n / cols));
+    const gap = Math.min((FLOOR_W - 6) / cols, (FLOOR_D - 6) / rows);
+    const size = gap * 0.8;
+    const map = new Map<number, CubeSlot>();
+    sorted.forEach((c, i) => {
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+      map.set(c.position, {
+        ...c,
+        size,
+        x: (col - (cols - 1) / 2) * gap,
+        y: size / 2,
+        z: (row - (rows - 1) / 2) * gap,
+      });
+    });
+    return map;
+  }, [layout]);
+
+  const shownSlots = useMemo(
+    () => (outsider ? layout.cubes.map((c) => flatSlots.get(c.position) ?? c) : layout.cubes),
+    [outsider, layout, flatSlots],
+  );
+
   const changePlan = useMemo(() => {
     const delays = new Map<number, number>();
     let end = 0;
@@ -388,6 +395,10 @@ export default function CubeWall({
   }, [extra]);
 
   useEffect(() => {
+    setHovered(null);
+  }, [view]);
+
+  useEffect(() => {
     document.body.style.cursor = hovered !== null ? "pointer" : "auto";
     return () => {
       document.body.style.cursor = "auto";
@@ -399,7 +410,7 @@ export default function CubeWall({
     onOpen?.(id);
   };
   const play = () => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (reduceMotion) {
       setPhase("done");
       return;
     }
@@ -407,10 +418,18 @@ export default function CubeWall({
     setToken((n) => n + 1);
   };
 
+  const infoFor = (f: FileInfo) =>
+    view === "backend" ? describeBackend(f, nodeSlots.get(f.node.id) ?? [], unsynced) : describe(f);
+  const zoneText = (z: Zone) => {
+    if (view !== "backend") return `${z.name} · ${z.totalCubes}`;
+    const ps = (folderFiles.get(z.id) ?? []).flatMap((id) => (nodeSlots.get(id) ?? []).map((s) => s.position));
+    return ps.length ? `#${z.id} · pos ${Math.min(...ps)}–${Math.max(...ps)}` : `#${z.id}`;
+  };
+
   const handlers: PickHandlers = { onHover: setHovered, onSelect: select };
   const shownId = hovered ?? activeId;
   const shown = shownId !== null ? files.get(shownId) : undefined;
-  const info = shown ? describe(shown) : null;
+  const info = !outsider && shown ? infoFor(shown) : null;
   const phaseText = phase === "done" ? `Done: ${layout.cubes.length} cubes stored and encrypted` : phase;
 
   return (
@@ -430,11 +449,11 @@ export default function CubeWall({
           <meshStandardMaterial color="#D3D1C7" />
         </mesh>
 
-        {layout.zones.map((z) => (
-          <ZoneFloor key={z.id} zone={z} start={timeline.zone.get(z.id) ?? 0} startRef={startRef} />
+        {!outsider && layout.zones.map((z) => (
+          <ZoneFloor key={z.id} zone={z} text={zoneText(z)} start={timeline.zone.get(z.id) ?? 0} startRef={startRef} />
         ))}
 
-        {layout.pallets.map((p) => (
+        {!outsider && layout.pallets.map((p) => (
           <PalletMesh
             key={p.id}
             pallet={p}
@@ -447,80 +466,108 @@ export default function CubeWall({
           />
         ))}
 
-        {layout.cubes.map((slot) => (
-          <Cube
-            key={slot.position}
-            slot={slot}
-            moves={moves[slot.position] ?? ""}
-            extra={extra[slot.position] ?? ""}
-            drop={timeline.drop.get(slot.position) ?? 0}
-            scramble={timeline.scramble.get(slot.position) ?? 0}
-            changeDelay={changePlan.delays.get(slot.position) ?? 0}
-            startRef={startRef}
-            changeRef={changeRef}
-            handlers={handlers}
-          />
-        ))}
+        <CubeField
+          slots={shownSlots}
+          moves={moves}
+          extra={extra}
+          drops={timeline.drop}
+          scrambles={timeline.scramble}
+          delays={changePlan.delays}
+          startRef={startRef}
+          changeRef={changeRef}
+          showRole={view === "backend"}
+          unsynced={unsynced}
+          reduceMotion={reduceMotion}
+          onHover={setHovered}
+          onSelect={select}
+          pickable={!outsider}
+        />
 
         <OrbitControls target={[0, 4, 0]} maxPolarAngle={Math.PI / 2.2} />
       </Canvas>
 
       {info && (
-        <div
-          style={{
-            position: "absolute", top: 16, left: 16, background: "#FFFFFF",
-            border: "1px solid #D3D1C7", borderRadius: 10, padding: "10px 14px",
-            font: "14px sans-serif", color: "#2C2C2A", pointerEvents: "none",
-            boxShadow: "0 2px 8px rgba(0, 0, 0, 0.08)",
-          }}
-        >
+        <div style={{ ...CARD, position: "absolute", top: 16, left: 16, maxWidth: 360, pointerEvents: "none" }}>
           <div style={{ fontWeight: 600 }}>{info.title}</div>
           <div style={{ color: "#5F5E5A", marginTop: 2 }}>{info.detail}</div>
+          {info.note && <div style={{ color: "#5F5E5A", marginTop: 4, fontSize: 13 }}>{info.note}</div>}
         </div>
       )}
 
-      <div style={{ position: "absolute", top: 16, right: 16, display: "flex", gap: 8, alignItems: "center" }}>
-        {phaseText && (
-          <span
-            role="status"
+      {outsider && (
+        <div style={{ ...CARD, position: "absolute", top: 16, left: 16, maxWidth: 360 }}>
+          <div style={{ fontWeight: 600 }}>Outsider view: what Solana sees</div>
+          <div style={{ color: "#5F5E5A", marginTop: 2 }}>
+            {layout.cubes.length} scrambled cubes in position order. No names, no folders, no letters.
+            Without the backup key, each one is just a puzzle.
+          </div>
+        </div>
+      )}
+
+      <div
+        style={{
+          position: "absolute", top: 16, right: 16, display: "flex",
+          flexDirection: "column", alignItems: "flex-end", gap: 8,
+        }}
+      >
+        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          {phaseText && (
+            <span
+              role="status"
+              style={{
+                background: "#FFFFFF", border: "1px solid #D3D1C7", borderRadius: 999,
+                padding: "6px 12px", font: "13px sans-serif", color: "#444441",
+              }}
+            >
+              {phaseText}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={play}
             style={{
-              background: "#FFFFFF", border: "1px solid #D3D1C7", borderRadius: 999,
-              padding: "6px 12px", font: "13px sans-serif", color: "#444441",
+              background: "#1F1E1C", color: "#FFFFFF", border: "none", borderRadius: 8,
+              padding: "8px 14px", font: "500 14px sans-serif", cursor: "pointer",
             }}
           >
-            {phaseText}
-          </span>
+            Play load-in
+          </button>
+        </div>
+
+        {view === "backend" && (
+          <div style={{ ...CARD, font: "13px sans-serif", display: "flex", flexDirection: "column", gap: 4 }}>
+            <div style={{ fontWeight: 600, marginBottom: 2 }}>Cube roles</div>
+            {rolesPresent.map((r) => (
+              <div key={r} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <span style={{ width: 12, height: 12, borderRadius: 3, background: roleColour(r) }} />
+                {r}
+              </div>
+            ))}
+            <div style={{ color: "#5F5E5A", marginTop: 4 }}>Misty cube: not on Solana yet</div>
+          </div>
         )}
-        <button
-          type="button"
-          onClick={play}
-          style={{
-            background: "#1F1E1C", color: "#FFFFFF", border: "none", borderRadius: 8,
-            padding: "8px 14px", font: "500 14px sans-serif", cursor: "pointer",
-          }}
-        >
-          Play load-in
-        </button>
       </div>
 
-      <ul style={SR_ONLY} aria-label="Letters in the warehouse">
-        {Array.from(files.values()).map((f) => {
-          const text = describe(f);
-          return (
-            <li key={f.node.id}>
-              <button
-                type="button"
-                aria-pressed={activeId === f.node.id}
-                onClick={() => select(f.node.id)}
-                onFocus={() => setHovered(f.node.id)}
-                onBlur={() => setHovered(null)}
-              >
-                {text.title}, {text.detail}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      {!outsider && (
+        <ul style={SR_ONLY} aria-label="Letters in the warehouse">
+          {Array.from(files.values()).map((f) => {
+            const text = infoFor(f);
+            return (
+              <li key={f.node.id}>
+                <button
+                  type="button"
+                  aria-pressed={activeId === f.node.id}
+                  onClick={() => select(f.node.id)}
+                  onFocus={() => setHovered(f.node.id)}
+                  onBlur={() => setHovered(null)}
+                >
+                  {text.title}, {text.detail}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }

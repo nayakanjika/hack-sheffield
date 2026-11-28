@@ -2,9 +2,16 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
-import { applyChange, getLog, loadTree, type Change, type Entry, type TreeNode } from "../../components/wall/data";
+import { applyChange, flushSync, getLog, loadTree, type Change, type Entry, type TreeNode } from "../../components/wall/data";
+import type { View } from "../../components/wall/types";
 
 const CubeWall = dynamic(() => import("../../components/wall/CubeWall"), { ssr: false });
+
+const VIEWS: { id: View; label: string }[] = [
+  { id: "user", label: "User" },
+  { id: "backend", label: "Backend" },
+  { id: "outsider", label: "Outsider" },
+];
 
 const MESSAGE: CSSProperties = { padding: 40, font: "16px sans-serif", color: "#444441" };
 const PANEL: CSSProperties = {
@@ -25,6 +32,14 @@ const PLAY_BUTTON: CSSProperties = {
   background: "#633806", color: "#FFFFFF", border: "none", borderRadius: 8,
   padding: "6px 14px", font: "500 14px sans-serif", cursor: "pointer",
 };
+const TOGGLE: CSSProperties = {
+  position: "absolute", top: 16, left: "50%", transform: "translateX(-50%)", display: "flex", gap: 2,
+  background: "#FFFFFF", border: "1px solid #D3D1C7", borderRadius: 999, padding: 3,
+};
+const tab = (active: boolean): CSSProperties => ({
+  border: "none", borderRadius: 999, padding: "6px 14px", font: "500 13px sans-serif", cursor: "pointer",
+  background: active ? "#1F1E1C" : "transparent", color: active ? "#FFFFFF" : "#444441",
+});
 
 function groupMoves(entries: Entry[]): Record<number, string> {
   const moves: Record<number, string> = {};
@@ -33,6 +48,12 @@ function groupMoves(entries: Entry[]): Record<number, string> {
     moves[e.position] = moves[e.position] ? `${moves[e.position]} ${e.moves}` : e.moves;
   }
   return moves;
+}
+
+function unsyncedPositions(entries: Entry[]): Record<number, boolean> {
+  const out: Record<number, boolean> = {};
+  for (const e of entries) if (!e.synced) out[e.position] = true;
+  return out;
 }
 
 function filesIn(node: TreeNode): TreeNode[] {
@@ -44,16 +65,19 @@ type Pick = (root: TreeNode) => { nodeId: number; change: Change } | null;
 export default function WarehousePage() {
   const [tree, setTree] = useState<TreeNode | null>(null);
   const [moves, setMoves] = useState<Record<number, string>>({});
+  const [unsynced, setUnsynced] = useState<Record<number, boolean>>({});
   const [extra, setExtra] = useState<Record<number, string>>({});
   const [pending, setPending] = useState<string[]>([]);
   const [playToken, setPlayToken] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [view, setView] = useState<View>("user");
   const [error, setError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
     const [loadedTree, log] = await Promise.all([loadTree(), getLog()]);
     setTree(loadedTree);
     setMoves(groupMoves(log));
+    setUnsynced(unsyncedPositions(log));
   }, []);
 
   useEffect(() => {
@@ -73,6 +97,12 @@ export default function WarehousePage() {
       return next;
     });
     setPending((prev) => [...prev, label]);
+    setUnsynced(unsyncedPositions(await getLog()));
+  }
+
+  async function syncNow() {
+    await flushSync();
+    setUnsynced(unsyncedPositions(await getLog()));
   }
 
   const tickTodo = () =>
@@ -117,15 +147,42 @@ export default function WarehousePage() {
   if (error) return <main style={MESSAGE}>Couldn&apos;t load the cubes: {error}</main>;
   if (!tree) return <main style={MESSAGE}>Loading cubes…</main>;
 
+  const waiting = Object.keys(unsynced).length;
+
   return (
     <main style={{ position: "relative", width: "100vw", height: "100vh" }}>
-      <CubeWall tree={tree} moves={moves} extra={extra} changeToken={playToken} onChangeDone={onChangeDone} />
+      <CubeWall
+        tree={tree}
+        moves={moves}
+        extra={extra}
+        unsynced={unsynced}
+        view={view}
+        changeToken={playToken}
+        onChangeDone={onChangeDone}
+      />
+
+      <div role="group" aria-label="Warehouse view" style={TOGGLE}>
+        {VIEWS.map((v) => (
+          <button
+            key={v.id}
+            type="button"
+            aria-pressed={view === v.id}
+            style={tab(view === v.id)}
+            onClick={() => setView(v.id)}
+          >
+            {v.label}
+          </button>
+        ))}
+      </div>
 
       <div style={PANEL}>
         <div style={{ fontWeight: 600, marginBottom: 2 }}>Try a change (demo)</div>
         <button type="button" style={BUTTON} onClick={tickTodo}>Tick a to-do</button>
         <button type="button" style={BUTTON} onClick={moveLetter}>Move a letter</button>
         <button type="button" style={BUTTON} onClick={deleteLetter}>Delete a letter</button>
+        <button type="button" style={BUTTON} onClick={syncNow} disabled={!waiting}>
+          {waiting ? `Sync to Solana (${waiting} waiting)` : "All synced to Solana"}
+        </button>
       </div>
 
       {pending.length > 0 && (
