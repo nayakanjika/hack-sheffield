@@ -12,5 +12,5 @@ export {
   loadTree,
   onEntries,
   syncStatus,
-} from "../../lib/cube/fake";
+} from "../../lib/cube";
 export type { Change, Entry, Role, TreeNode } from "../../lib/cube/types";
