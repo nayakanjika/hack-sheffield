@@ -1,12 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState } from "react";
 import ActionButtons from "@/components/home/ActionButtons";
 import CardGrid from "@/components/home/CardGrid";
+import CategoryHeader from "@/components/home/CategoryHeader";
+import CategorySidebar from "@/components/home/CategorySidebar";
 import HomeShell from "@/components/home/HomeShell";
 import ItemModal from "@/components/home/ItemModal";
 import { styles } from "@/components/home/styles";
-import { getItems, type Item } from "@/lib/items";
+import { parseCategory } from "@/lib/categories";
+import { countByCategory, filterItems, getItems, type Item } from "@/lib/items";
 
 // TODO: send the scanned image or document to the scan pipeline (e.g. POST /api/scan).
 function onScan(file: File) {
@@ -18,8 +22,9 @@ function onVoice(blob: Blob) {
   console.log("[home] onVoice", { type: blob.type, size: blob.size });
 }
 
-/** Logged-in home: scan and talk buttons, then a grid of letters. Clicking a card opens its details. */
-export default function HomePage() {
+/** Sidebar + header + grid. Reads ?category=… so it needs the Suspense boundary below. */
+function LetterBrowser() {
+  const filter = parseCategory(useSearchParams().get("category"));
   const [items, setItems] = useState<Item[] | null>(null);
   const [selected, setSelected] = useState<Item | null>(null);
   const openerRef = useRef<HTMLButtonElement | null>(null);
@@ -46,17 +51,32 @@ export default function HomePage() {
     requestAnimationFrame(() => openerRef.current?.focus());
   }
 
+  const counts = items ? countByCategory(items) : {};
+  const shownCount = items ? filterItems(items, filter).length : null;
+
+  return (
+    <div className={styles.browse}>
+      <div className={styles.browseSide}>
+        <CategorySidebar filter={filter} counts={counts} />
+      </div>
+      <section className={styles.browseMain} aria-label="Letters">
+        <CategoryHeader filter={filter} count={shownCount} />
+        <CardGrid items={items} filter={filter} onOpen={open} />
+      </section>
+      <ItemModal item={selected} onClose={close} />
+    </div>
+  );
+}
+
+/** Logged-in home: scan and talk buttons, then letters filtered by category. Cards open their details. */
+export default function HomePage() {
   return (
     <HomeShell>
       <h1 className="visually-hidden">Home</h1>
       <ActionButtons onScan={onScan} onVoice={onVoice} />
-      <section aria-labelledby="letters-heading">
-        <h2 id="letters-heading" className={styles.heading}>
-          Your letters
-        </h2>
-        <CardGrid items={items} onOpen={open} />
-      </section>
-      <ItemModal item={selected} onClose={close} />
+      <Suspense fallback={<p className={styles.muted}>Loading your letters…</p>}>
+        <LetterBrowser />
+      </Suspense>
     </HomeShell>
   );
 }

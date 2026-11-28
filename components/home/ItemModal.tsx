@@ -64,7 +64,7 @@ export default function ItemModal({ item, onClose, extraFields }: Props) {
     >
       {item && (
         <>
-          <div className={`${styles.modalStrip} ${styles[colour]}`} aria-hidden="true" />
+          <div className={`${styles.modalStrip} ${styles.pattern} ${styles[colour]}`} aria-hidden="true" />
           <div className={styles.modalBody}>
             <button type="button" className={styles.closeButton} aria-label="Close" onClick={onClose} autoFocus>
               <CloseIcon />

@@ -18,7 +18,7 @@ export default function ItemCard({ item, onOpen }: Props) {
       aria-haspopup="dialog"
       onClick={(event) => onOpen(item, event.currentTarget)}
     >
-      <span className={`${styles.strip} ${styles[colour]}`} aria-hidden="true" />
+      <span className={`${styles.strip} ${styles.pattern} ${styles[colour]}`} aria-hidden="true" />
       <span className={styles.cardBody}>
         <CategoryChip category={item.category} />
         <span className={styles.cardTitle}>{item.title}</span>
