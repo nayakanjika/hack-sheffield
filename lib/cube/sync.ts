@@ -60,9 +60,11 @@ export function createSyncer(opts: {
     try {
       if (isOffline()) throw new TypeError("Offline");
       for (;;) {
-        const unsynced = await log.unsynced();
-        if (!unsynced.length) break;
-        const from = (await log.count()) - unsynced.length;
+        // One snapshot, so rows appended meanwhile can't skew `from` (they come after it anyway).
+        const all = await log.all();
+        const from = all.findIndex((e) => !e.synced);
+        if (from === -1) break;
+        const unsynced = all.slice(from);
         const chunk = unsynced.slice(0, MAX_SYNC_ENTRIES);
         const res = await json<BoxSyncResponse>(
           await doFetch(`${base}/api/sync`, {
@@ -79,11 +81,17 @@ export function createSyncer(opts: {
         await log.markSynced(done);
       }
     } catch (e) {
-      if (!isTemporary(e)) throw e;
+      if (!isTemporary(e)) {
+        // A real error: stop retrying (so `queued` never claims a retry that won't happen) and report it.
+        queued = false;
+        if (timer) clearTimeout(timer);
+        timer = null;
+        throw e;
+      }
       queued = true;
       timer ??= setTimeout(() => {
         timer = null;
-        if (queued) flushSync().catch(() => {});
+        if (queued) flushSync().catch((err) => console.warn("Background sync failed:", err));
       }, retryMs);
       return { signature: signatures.at(-1) ?? null, signatures, queued: true };
     }
