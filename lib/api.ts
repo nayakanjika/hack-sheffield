@@ -1,21 +1,19 @@
-import { fakeProposal } from "@/lib/fixtures";
-import type { Settings } from "@/lib/settings";
-import type { Drawer, LetterRecord, Proposal } from "@/lib/types";
+import { fixtureProposal } from "@/lib/fixtures";
+import type {
+  ApproveRequest,
+  ApproveResponse,
+  AskLetter,
+  AskRequest,
+  AskResponse,
+  ReadingLevel,
+  ScanResponse,
+  TranscribeResponse,
+} from "@/lib/types";
 
 const FAKE = process.env.NEXT_PUBLIC_FAKE_API === "1";
 const PENDING_KEY = "cubicle.pending";
 
-export interface ScanResult {
-  runId: string;
-  proposal: Proposal;
-}
-
-export interface ApproveEdits {
-  drawer?: Drawer;
-  deadline?: string | null;
-}
-
-export type ApproveResult = { record: LetterRecord } | { cancelled: true };
+export type ApproveEdits = NonNullable<ApproveRequest["edits"]>;
 
 function wait(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -30,11 +28,11 @@ function randomId(): string {
 export async function scanLetter(
   image: Blob,
   language: string,
-  readingLevel: Settings["readingLevel"],
-): Promise<ScanResult> {
+  readingLevel: ReadingLevel,
+): Promise<ScanResponse> {
   if (FAKE) {
     await wait(1500);
-    return { runId: "fake-run", proposal: fakeProposal() };
+    return { runId: "fake-run", proposal: { ...fixtureProposal, language, readingLevel } };
   }
 
   const body = new FormData();
@@ -46,10 +44,10 @@ export async function scanLetter(
   if (!res.ok) {
     throw new Error(`Scan failed with status ${res.status}`);
   }
-  return (await res.json()) as ScanResult;
+  return (await res.json()) as ScanResponse;
 }
 
-/** Turns text into speech. Returns an audio/mpeg Blob. (Fake mode is handled by the caller.) */
+/** Turns text into speech. Returns the audio Blob. (Fake mode is handled by the caller.) */
 export async function speak(text: string, language: string): Promise<Blob> {
   const res = await fetch("/api/speak", {
     method: "POST",
@@ -62,22 +60,7 @@ export async function speak(text: string, language: string): Promise<Blob> {
   return await res.blob();
 }
 
-/** What voice search sends about each letter: no to-dos, flags or quotes. */
-export interface AskLetter {
-  id: string;
-  sender: string;
-  letterType: string;
-  drawer: Drawer;
-  deadline: string | null;
-  summary: string;
-}
-
-export interface AskResult {
-  letterId: string | null;
-  answer: string;
-}
-
-export async function transcribe(audio: Blob): Promise<{ text: string }> {
+export async function transcribe(audio: Blob): Promise<TranscribeResponse> {
   if (FAKE) {
     await wait(800);
     return { text: "When is my hospital appointment?" };
@@ -89,11 +72,11 @@ export async function transcribe(audio: Blob): Promise<{ text: string }> {
   if (!res.ok) {
     throw new Error(`Transcribe failed with status ${res.status}`);
   }
-  return (await res.json()) as { text: string };
+  return (await res.json()) as TranscribeResponse;
 }
 
 /** Fake-mode matcher: the letter with the most question words (3+ letters) in its fields. */
-function fakeAsk(question: string, letters: AskLetter[]): AskResult {
+function fakeAsk({ question, letters }: AskRequest): AskResponse {
   const words = question
     .toLowerCase()
     .split(/[^\p{L}\p{N}]+/u)
@@ -101,9 +84,7 @@ function fakeAsk(question: string, letters: AskLetter[]): AskResult {
   let best: AskLetter | null = null;
   let bestScore = 0;
   for (const letter of letters) {
-    const haystack = [letter.sender, letter.letterType.replace(/_/g, " "), letter.drawer, letter.summary]
-      .join(" ")
-      .toLowerCase();
+    const haystack = [letter.sender, letter.letterType, letter.summary].join(" ").toLowerCase();
     const score = words.filter((w) => haystack.includes(w)).length;
     if (score > bestScore) {
       best = letter;
@@ -115,34 +96,34 @@ function fakeAsk(question: string, letters: AskLetter[]): AskResult {
     : { letterId: null, answer: "Sorry, I couldn't find a letter that matches." };
 }
 
-export async function ask(question: string, letters: AskLetter[]): Promise<AskResult> {
+export async function ask(request: AskRequest): Promise<AskResponse> {
   if (FAKE) {
     await wait(800);
-    return fakeAsk(question, letters);
+    return fakeAsk(request);
   }
 
   const res = await fetch("/api/ask", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ question, letters }),
+    body: JSON.stringify(request),
   });
   if (!res.ok) {
     throw new Error(`Ask failed with status ${res.status}`);
   }
-  return (await res.json()) as AskResult;
+  return (await res.json()) as AskResponse;
 }
 
 export async function approveLetter(
   runId: string,
   approved: boolean,
   edits?: ApproveEdits,
-): Promise<ApproveResult> {
+): Promise<ApproveResponse> {
   if (FAKE) {
     await wait(600);
     if (!approved) return { cancelled: true };
 
     const raw = sessionStorage.getItem(PENDING_KEY);
-    const pending = raw ? (JSON.parse(raw) as ScanResult) : null;
+    const pending = raw ? (JSON.parse(raw) as ScanResponse) : null;
     if (!pending || pending.runId !== runId) {
       throw new Error("No pending letter for this run");
     }
@@ -156,13 +137,14 @@ export async function approveLetter(
     };
   }
 
+  const body: ApproveRequest = { runId, approved, edits };
   const res = await fetch("/api/approve", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ runId, approved, edits }),
+    body: JSON.stringify(body),
   });
   if (!res.ok) {
     throw new Error(`Approve failed with status ${res.status}`);
   }
-  return (await res.json()) as ApproveResult;
+  return (await res.json()) as ApproveResponse;
 }

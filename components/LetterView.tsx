@@ -5,12 +5,17 @@ import { useState } from "react";
 import PlayAloud from "@/components/PlayAloud";
 import { dateInWords, readableLetterType, timeLeftInWords } from "@/lib/format";
 import { applyChange, type LetterChange } from "@/lib/letters";
-import { drawerLabels } from "@/lib/modes";
-import type { Drawer, Flag, LetterRecord } from "@/lib/types";
+import { drawerLabel, drawers } from "@/lib/modes";
+import type { DrawerKey, Flag, FormItem, LetterRecord } from "@/lib/types";
 
 // All letter text is untrusted: it is rendered as plain React text, never as HTML.
 
-const DRAWERS = Object.keys(drawerLabels) as Drawer[];
+const formActions: Record<FormItem["action"], string> = {
+  fill: "Fill in",
+  sign: "Sign",
+  "fill-and-sign": "Fill in and sign",
+  return: "Return",
+};
 
 /** The exact text read aloud, also shown in the "What you'll hear" panel. */
 export function spokenText(record: LetterRecord): string {
@@ -22,7 +27,7 @@ export function spokenText(record: LetterRecord): string {
       parts.push(due ? `${todo.text}, by ${due}.` : `${todo.text}.`);
     });
   }
-  const warnings = record.flags.filter((f) => f.severity === "warning");
+  const warnings = record.flags.filter((f) => f.kind === "warning");
   if (warnings.length) {
     parts.push("Things to watch out for:");
     warnings.forEach((flag) => parts.push(flag.text));
@@ -32,7 +37,7 @@ export function spokenText(record: LetterRecord): string {
 
 // The quote is copied from the letter, so it is marked with the letter's language for screen readers.
 function FlagBlock({ flag, lang }: { flag: Flag; lang: string }) {
-  const warning = flag.severity === "warning";
+  const warning = flag.kind === "warning";
   return (
     <li className={warning ? "flag flag-warning" : "flag flag-info"}>
       <p className="flag-kind">
@@ -62,7 +67,7 @@ function FlagBlock({ flag, lang }: { flag: Flag; lang: string }) {
 export default function LetterView({ record }: { record: LetterRecord }) {
   const [done, setDone] = useState<boolean[]>(() => record.todos.map(() => false));
   const [pending, setPending] = useState(0);
-  const [moveTo, setMoveTo] = useState<Drawer>(record.drawer);
+  const [moveTo, setMoveTo] = useState<DrawerKey>(record.drawer);
 
   const deadlineWords = dateInWords(record.deadline);
   const timeLeft = timeLeftInWords(record.deadline);
@@ -90,7 +95,7 @@ export default function LetterView({ record }: { record: LetterRecord }) {
 
       <h1>{record.sender}</h1>
       <ul className="meta">
-        <li>{drawerLabels[record.drawer]}</li>
+        <li>{drawerLabel(record.drawer)}</li>
         <li>{readableLetterType(record.letterType)}</li>
         <li>
           {deadlineWords ? (
@@ -153,9 +158,15 @@ export default function LetterView({ record }: { record: LetterRecord }) {
         <h2 id="forms-heading">Forms to fill in</h2>
         {record.forms.length ? (
           <ul>
-            {record.forms.map((form, index) => (
-              <li key={index}>{form}</li>
-            ))}
+            {record.forms.map((form, index) => {
+              const due = dateInWords(form.due);
+              return (
+                <li key={index}>
+                  {formActions[form.action]}: {form.name}
+                  {due && <span className="muted"> (by {due})</span>}
+                </li>
+              );
+            })}
           </ul>
         ) : (
           <p>No forms needed.</p>
@@ -180,11 +191,11 @@ export default function LetterView({ record }: { record: LetterRecord }) {
           <select
             id="move-drawer"
             value={moveTo}
-            onChange={(event) => setMoveTo(event.target.value as Drawer)}
+            onChange={(event) => setMoveTo(event.target.value as DrawerKey)}
           >
-            {DRAWERS.map((d) => (
-              <option key={d} value={d}>
-                {drawerLabels[d]}
+            {drawers().map(({ key, label }) => (
+              <option key={key} value={key}>
+                {label}
               </option>
             ))}
           </select>

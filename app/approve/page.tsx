@@ -6,7 +6,7 @@ import { useState, useSyncExternalStore } from "react";
 import { approveLetter, type ApproveEdits } from "@/lib/api";
 import { dateInWords, readableLetterType } from "@/lib/format";
 import { fileLetter } from "@/lib/letters";
-import { drawerLabels } from "@/lib/modes";
+import { drawers } from "@/lib/modes";
 import {
   clearPending,
   parsePending,
@@ -16,11 +16,10 @@ import {
   savePending,
   type Pending,
 } from "@/lib/pending";
-import type { Drawer } from "@/lib/types";
+import type { DrawerKey } from "@/lib/types";
 
 // All letter text below is rendered as plain React text, never as HTML: it is untrusted.
 
-const DRAWERS = Object.keys(drawerLabels) as Drawer[];
 
 function subscribe(onChange: () => void) {
   window.addEventListener("storage", onChange);
@@ -66,7 +65,7 @@ function ApproveForm({ pending, fromReady }: { pending: Pending; fromReady: bool
   const router = useRouter();
   const { runId, proposal } = pending;
 
-  const [drawer, setDrawer] = useState<Drawer>(proposal.drawer);
+  const [drawer, setDrawer] = useState<DrawerKey>(proposal.drawer);
   const [deadline, setDeadline] = useState<string>(proposal.deadline ?? "");
   const [noDeadline, setNoDeadline] = useState<boolean>(proposal.deadline === null);
   const [isBusy, setBusy] = useState(false);
@@ -74,7 +73,7 @@ function ApproveForm({ pending, fromReady }: { pending: Pending; fromReady: bool
 
   const chosenDeadline = noDeadline || !deadline ? null : deadline;
   const deadlineWords = dateInWords(chosenDeadline);
-  const warnings = proposal.flags.filter((f) => f.severity === "warning").length;
+  const warnings = proposal.flags.filter((f) => f.kind === "warning").length;
 
   function finish() {
     clearPending();
@@ -155,7 +154,7 @@ function ApproveForm({ pending, fromReady }: { pending: Pending; fromReady: bool
 
       <fieldset className="tiles" disabled={isBusy}>
         <legend>Which drawer should this go in?</legend>
-        {DRAWERS.map((value) => {
+        {drawers().map(({ key: value, label }) => {
           const chosen = value === drawer;
           return (
             <label key={value} className={chosen ? "tile tile-chosen" : "tile"}>
@@ -167,7 +166,7 @@ function ApproveForm({ pending, fromReady }: { pending: Pending; fromReady: bool
                 onChange={() => setDrawer(value)}
                 className="visually-hidden"
               />
-              <span className="tile-label">{drawerLabels[value]}</span>
+              <span className="tile-label">{label}</span>
               {chosen && (
                 <span className="tile-chosen-mark">
                   <span aria-hidden="true">✓ </span>Chosen

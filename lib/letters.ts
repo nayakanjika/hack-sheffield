@@ -3,8 +3,16 @@
 // This is the ONE place the UI talks to Person 3's code (lib/cube, lib/db.ts).
 // Screens must import from here, never from lib/cube directly.
 
-import { fixtures } from "@/lib/fixtures";
-import type { Drawer, LetterRecord, StoredLetter } from "@/lib/types";
+import { fixtureLetters } from "@/lib/fixtures";
+import type { DrawerKey, LetterRecord } from "@/lib/types";
+
+/** How a letter is kept on this device (the shared types no longer define it). */
+export interface StoredLetter {
+  id: string;
+  cubes: string[]; // 54-char facelet strings: header cube, data cubes, checksum cube
+  createdAt: string;
+  syncedAt: string | null; // null = not yet on Solana
+}
 
 const FAKE_LETTERS_KEY = "cubicle.fakeLetters";
 const PENDING_CHANGES_KEY = "cubicle.pendingChanges";
@@ -16,7 +24,7 @@ export interface LoadedLetter {
 
 export type LetterChange =
   | { kind: "todoDone"; index: number; done: boolean }
-  | { kind: "moveDrawer"; drawer: Drawer }
+  | { kind: "moveDrawer"; drawer: DrawerKey }
   | { kind: "markRead" }
   | { kind: "archive" };
 
@@ -53,7 +61,7 @@ export async function fileLetter(record: LetterRecord): Promise<void> {
 
 /** Every filed letter, decoded. Stub: fixtures plus anything filed locally. */
 export async function loadLetters(): Promise<LoadedLetter[]> {
-  const records = [...fixtures, ...readArray<LetterRecord>(FAKE_LETTERS_KEY)];
+  const records = [...fixtureLetters, ...readArray<LetterRecord>(FAKE_LETTERS_KEY)];
   return records.map((record) => ({
     record,
     stored: {

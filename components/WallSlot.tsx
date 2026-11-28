@@ -5,7 +5,7 @@
 
 import { useEffect, useRef } from "react";
 import type { LoadedLetter } from "@/lib/letters";
-import { drawerLabels } from "@/lib/modes";
+import { drawerLabel } from "@/lib/modes";
 
 export interface WallProps {
   letters: LoadedLetter[];
@@ -36,7 +36,7 @@ export default function WallSlot({ letters, onOpen, highlightId }: WallProps) {
             >
               {highlighted && <span className="found">Found it</span>}
               <span className="wall-sender">{record.sender}</span>
-              <span className="wall-drawer">{drawerLabels[record.drawer]}</span>
+              <span className="wall-drawer">{drawerLabel(record.drawer)}</span>
             </button>
           </li>
         );

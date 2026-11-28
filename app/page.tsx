@@ -7,7 +7,7 @@ import VoiceSearch from "@/components/VoiceSearch";
 import WallSlot from "@/components/WallSlot";
 import { dateInWords, timeLeftInWords } from "@/lib/format";
 import { loadLetters, type LoadedLetter } from "@/lib/letters";
-import { drawerLabels } from "@/lib/modes";
+import { drawerLabel } from "@/lib/modes";
 import { prefersReducedMotion } from "@/lib/motion";
 import { READY_EVENT, readReady } from "@/lib/pending";
 
@@ -61,7 +61,7 @@ function byDeadline(a: LoadedLetter, b: LoadedLetter): number {
 }
 
 function warningCount(letter: LoadedLetter): number {
-  return letter.record.flags.filter((f) => f.severity === "warning").length;
+  return letter.record.flags.filter((f) => f.kind === "warning").length;
 }
 
 export default function HomePage() {
@@ -146,7 +146,7 @@ function Home() {
                   <li key={record.id}>
                     <Link href={`/letter?id=${record.id}`} className="letter-card">
                       <span className="letter-sender">{record.sender}</span>
-                      <span className="muted">{drawerLabels[record.drawer]}</span>
+                      <span className="muted">{drawerLabel(record.drawer)}</span>
                       <span>
                         {deadline
                           ? `Deadline: ${deadline} (${timeLeftInWords(record.deadline)})`

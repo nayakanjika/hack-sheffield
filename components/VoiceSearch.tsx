@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { ask, transcribe, type AskResult } from "@/lib/api";
+import { ask, transcribe } from "@/lib/api";
 import { loadLetters } from "@/lib/letters";
+import { getSettings } from "@/lib/settings";
+import type { AskResponse } from "@/lib/types";
 
-// The question and answer are shown as plain text only. Only sender, type, drawer, deadline
+// The question and answer are shown as plain text only. Only sender, type, deadline
 // and summary are sent to /api/ask.
 
 type Phase = "idle" | "recording" | "transcribing" | "asking";
@@ -23,7 +25,7 @@ export default function VoiceSearch({ view }: { view: "list" | "wall" }) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState("");
   const [question, setQuestion] = useState("");
-  const [result, setResult] = useState<AskResult | null>(null);
+  const [result, setResult] = useState<AskResponse | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const stopRequested = useRef(false);
 
@@ -77,11 +79,10 @@ export default function VoiceSearch({ view }: { view: "list" | "wall" }) {
         id: record.id,
         sender: record.sender,
         letterType: record.letterType,
-        drawer: record.drawer,
         deadline: record.deadline,
         summary: record.summary,
       }));
-      const res = await ask(text, letters);
+      const res = await ask({ question: text, letters, language: getSettings().language });
       setResult(res);
       if (res.letterId && view === "wall") router.push(`/?highlight=${res.letterId}`);
     } catch (err) {
