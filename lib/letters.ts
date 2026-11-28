@@ -20,6 +20,9 @@ export const {
   syncStatus,
   getLog,
   cubeMoves,
+  getOrCreateBoxKey,
+  keyToScrambles,
+  restore,
 } = cube;
 
 /** A cube's 54-char facelet string after replaying its moves from solved. */

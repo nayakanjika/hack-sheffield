@@ -363,6 +363,27 @@ fieldset .checkbox {
   gap: var(--space-s);
 }
 
+.key-moves {
+  padding: var(--space-m);
+  border: 2px solid var(--colour-border);
+  border-radius: var(--radius);
+  background: var(--colour-surface);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 1.5rem;
+  line-height: 1.8;
+  word-spacing: 0.4em;
+}
+
+.restore-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.restore-form label {
+  font-weight: 600;
+}
+
 /* Home app shell. Phones: one column (tree and letter panel hidden). Desktop: three columns. */
 .shell {
   max-width: var(--content-width);
