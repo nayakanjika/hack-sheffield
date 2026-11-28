@@ -44,3 +44,6 @@ next-env.d.ts
 # mastra
 mastra.db*
 .mastra/
+
+# TTS audio cache
+.cache/
