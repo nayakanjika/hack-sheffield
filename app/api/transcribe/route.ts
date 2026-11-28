@@ -1,6 +1,6 @@
 // Person 2: ElevenLabs speech-to-text for the hold-to-talk voice search.
 import { NextResponse } from "next/server";
-import { elevenlabs, isoLanguage, STT_MODEL } from "@/lib/server/elevenlabs";
+import { elevenlabs, isoLanguage, SpeechNotConfiguredError, STT_MODEL } from "@/lib/server/elevenlabs";
 import type { ApiError, TranscribeResponse } from "@/lib/types";
 
 const MAX_BYTES = 10 * 1024 * 1024; // ~ several minutes of compressed speech
@@ -17,7 +17,7 @@ export async function POST(req: Request) {
   const language = isoLanguage(form?.get("language") as string | null);
 
   try {
-    const result = await elevenlabs.speechToText.convert({
+    const result = await elevenlabs().speechToText.convert({
       file: audio,
       modelId: STT_MODEL,
       noVerbatim: true, // drop "um", false starts and background sounds
@@ -26,6 +26,10 @@ export async function POST(req: Request) {
     const text = "text" in result && typeof result.text === "string" ? result.text.trim() : "";
     return NextResponse.json<TranscribeResponse>({ text });
   } catch (err) {
+    if (err instanceof SpeechNotConfiguredError) {
+      console.warn("[transcribe]", err.message);
+      return NextResponse.json<ApiError>({ error: "Speech isn't set up on this server" }, { status: 503 });
+    }
     console.error("[transcribe] ElevenLabs error:", err);
     return NextResponse.json<ApiError>({ error: "Couldn't understand the recording right now." }, { status: 502 });
   }
