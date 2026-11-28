@@ -13,6 +13,7 @@ import {
   type Entry,
   type SyncStatus,
 } from "@/lib/letters";
+import { explorerTxUrl } from "@/lib/solana/types";
 
 const NOT_YET = "Not available yet";
 const LOG_CAP = 100;
@@ -101,7 +102,7 @@ function SolanaPanel() {
           <dt>Last signature</dt>
           <dd className="mono">
             {status.lastSignature ? (
-              <a href={`https://explorer.solana.com/tx/${status.lastSignature}?cluster=devnet`}>
+              <a href={explorerTxUrl(status.lastSignature)}>
                 {status.lastSignature}
               </a>
             ) : (
