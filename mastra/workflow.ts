@@ -15,7 +15,10 @@ import type { Proposal } from "@/lib/types";
 export const NOT_LEGIBLE = "NOT_LEGIBLE";
 
 /** Fail fast when Gemini is overloaded instead of retrying for minutes. */
-const llm = (seconds: number) => ({ maxRetries: 1, abortSignal: AbortSignal.timeout(seconds * 1000) });
+const llm = (seconds: number) => ({
+  modelSettings: { maxRetries: 1 },
+  abortSignal: AbortSignal.timeout(seconds * 1000),
+});
 
 export const NO_OUTPUT = "AI_NO_OUTPUT";
 /** generate() returns object: undefined (no throw) on timeout/overload. Turn that into an error. */
