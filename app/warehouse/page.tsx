@@ -269,7 +269,7 @@ export default function WarehousePage() {
   const letterButton: CSSProperties = { ...BUTTON, opacity: selected ? 1 : 0.55 };
 
   return (
-    <main style={{ position: "relative", width: "100vw", height: "100vh", fontFamily: theme.font }}>
+    <main style={{ position: "relative", width: "100vw", height: "100vh", maxWidth: "none", margin: 0, padding: 0, display: "block", fontFamily: theme.font }}>
       <CubeWall
         tree={tree}
         moves={moves}
