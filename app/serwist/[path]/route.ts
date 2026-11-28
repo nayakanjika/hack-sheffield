@@ -4,7 +4,7 @@ import { createSerwistRoute } from "@serwist/turbopack";
 export const { dynamic, dynamicParams, revalidate, generateStaticParams, GET } = createSerwistRoute({
   swSrc: "app/sw.ts",
   useNativeEsbuild: true,
-  additionalPrecacheEntries: ["/", "/scan", "/approve", "/settings"].map((url) => ({
+  additionalPrecacheEntries: ["/", "/scan", "/approve", "/settings", "/letter"].map((url) => ({
     url,
     revision: crypto.randomUUID(),
   })),

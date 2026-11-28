@@ -13,6 +13,8 @@ declare const self: ServiceWorkerGlobalScope;
 
 const serwist = new Serwist({
   precacheEntries: self.__SW_MANIFEST,
+  // /letter?id=… is served from the one precached /letter page.
+  precacheOptions: { ignoreURLParametersMatching: [/^id$/] },
   skipWaiting: true,
   clientsClaim: true,
   navigationPreload: true,

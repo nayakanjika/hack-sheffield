@@ -144,7 +144,7 @@ function Home() {
                 const warnings = warningCount(letter);
                 return (
                   <li key={record.id}>
-                    <Link href={`/letters/${record.id}`} className="letter-card">
+                    <Link href={`/letter?id=${record.id}`} className="letter-card">
                       <span className="letter-sender">{record.sender}</span>
                       <span className="muted">{drawerLabels[record.drawer]}</span>
                       <span>
@@ -166,7 +166,7 @@ function Home() {
           ) : (
             <WallSlot
               letters={letters}
-              onOpen={(id) => router.push(`/letters/${id}`)}
+              onOpen={(id) => router.push(`/letter?id=${id}`)}
               highlightId={highlightId}
               reduceMotion={prefersReducedMotion()}
             />

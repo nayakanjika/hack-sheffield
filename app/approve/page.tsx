@@ -99,7 +99,7 @@ function ApproveForm({ pending, fromReady }: { pending: Pending; fromReady: bool
 
       await fileLetter(result.record);
       finish();
-      router.push(`/letters/${result.record.id}`);
+      router.push(`/letter?id=${result.record.id}`);
     } catch (error) {
       console.error(error);
       setFailed(true);

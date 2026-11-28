@@ -135,7 +135,7 @@ export default function VoiceSearch({ view }: { view: "list" | "wall" }) {
         {result && (
           <p>
             {result.answer}{" "}
-            {result.letterId && <Link href={`/letters/${result.letterId}`}>Open this letter</Link>}
+            {result.letterId && <Link href={`/letter?id=${result.letterId}`}>Open this letter</Link>}
           </p>
         )}
       </div>

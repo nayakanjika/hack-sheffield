@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import LetterView from "@/components/LetterView";
 import { loadLetters, type LoadedLetter } from "@/lib/letters";
@@ -23,7 +23,8 @@ export default function LetterPage() {
 }
 
 function LetterLoader() {
-  const { id } = useParams<{ id: string }>();
+  // /letter?id=… is one static, precached page, so any saved letter opens offline.
+  const id = useSearchParams().get("id");
   const [letter, setLetter] = useState<LoadedLetter | null | undefined>(undefined);
 
   useEffect(() => {
