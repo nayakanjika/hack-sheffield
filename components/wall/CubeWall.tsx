@@ -93,8 +93,8 @@ function describe({ node, folderName }: FileInfo): Info {
   const due = deadline
     ? `due ${new Date(deadline).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}`
     : "no deadline";
-  const count = (node.record?.flags ?? []).filter((f) => f.severity === "warning").length;
-  const warnings = count ? ` · ${count} warning${count > 1 ? "s" : ""}` : "";
+  const count = (node.record?.flags ?? []).length;
+  const warnings = count ? ` · ${count} red flag${count > 1 ? "s" : ""}` : "";
   return { title: `${folderName} › ${node.name}`, detail: `${node.ownCubes} cubes · ${due}${warnings}` };
 }
 
