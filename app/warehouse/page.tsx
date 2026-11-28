@@ -1,9 +1,13 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
-import { applyChange, flushSync, getLog, loadTree, type Change, type Entry, type TreeNode } from "../../components/wall/data";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  applyChange, fileLetter, flushSync, getLog, loadTree,
+  type Change, type Entry, type TreeNode,
+} from "../../components/wall/data";
 import type { View } from "../../components/wall/types";
+import type { LetterRecord } from "../../lib/types";
 
 const CubeWall = dynamic(() => import("../../components/wall/CubeWall"), { ssr: false });
 
@@ -13,16 +17,71 @@ const VIEWS: { id: View; label: string }[] = [
   { id: "outsider", label: "Outsider" },
 ];
 
+// Made-up letters for the demo. All senders and details are invented.
+const DEMO_LETTERS: Omit<LetterRecord, "id" | "createdAt">[] = [
+  {
+    sender: "Riverside City Council Parking Services",
+    letterType: "Parking fine",
+    summary:
+      "You got a £70 parking fine on 21 November. If you pay within 14 days, it drops to £35. You can challenge it if you think it is wrong.",
+    todos: [
+      { text: "Pay £35 by 5 December", due: "2026-12-05", quote: "The charge will be reduced to £35 if paid within 14 days." },
+      { text: "Challenge the fine if it is wrong", due: "2026-12-19", quote: "You may make a formal representation within 28 days." },
+    ],
+    forms: [],
+    flags: [
+      {
+        kind: "warning",
+        text: "After 5 December the fine goes back up to £70.",
+        quote: "If not paid within 14 days the full charge of £70 will apply.",
+      },
+    ],
+    drawer: "legal",
+    deadline: "2026-12-05",
+    language: "en",
+    readingLevel: "simple",
+  },
+  {
+    sender: "Ashfield Medical Practice",
+    letterType: "Appointment letter",
+    summary:
+      "You have a check-up with Nurse Patel on Tuesday 8 December at 10:20am. Call the surgery if you cannot make it.",
+    todos: [
+      { text: "Go to your check-up", due: "2026-12-08", quote: "Your appointment is on Tuesday 8 December at 10:20am." },
+    ],
+    forms: [],
+    flags: [],
+    drawer: "health",
+    deadline: "2026-12-08",
+    language: "en",
+    readingLevel: "simple",
+  },
+  {
+    sender: "Severn Valley Water",
+    letterType: "Water bill",
+    summary:
+      "Your water bill for December to March is £98.60. It will be taken by Direct Debit on 15 December. You do not need to do anything.",
+    todos: [],
+    forms: [],
+    flags: [],
+    drawer: "money",
+    deadline: null,
+    language: "en",
+    readingLevel: "simple",
+  },
+];
+
 const MESSAGE: CSSProperties = { padding: 40, font: "16px sans-serif", color: "#444441" };
 const PANEL: CSSProperties = {
   position: "absolute", left: 16, bottom: 16, background: "#FFFFFF", border: "1px solid #D3D1C7",
   borderRadius: 10, padding: 12, display: "flex", flexDirection: "column", gap: 6,
-  font: "13px sans-serif", color: "#2C2C2A",
+  font: "13px sans-serif", color: "#2C2C2A", maxWidth: 240,
 };
 const BUTTON: CSSProperties = {
   padding: "6px 10px", borderRadius: 8, border: "1px solid #D3D1C7", background: "#FFFFFF",
   font: "13px sans-serif", color: "#2C2C2A", cursor: "pointer", textAlign: "left",
 };
+const ADD_BUTTON: CSSProperties = { ...BUTTON, background: "#1F1E1C", color: "#FFFFFF", border: "none" };
 const PLAY_BAR: CSSProperties = {
   position: "absolute", bottom: 16, left: "50%", transform: "translateX(-50%)", maxWidth: "60vw",
   background: "#FBF1DC", color: "#633806", border: "1px solid #EBD9B4", borderRadius: 10,
@@ -60,6 +119,19 @@ function filesIn(node: TreeNode): TreeNode[] {
   return node.kind === "file" ? [node] : node.children.flatMap(filesIn);
 }
 
+// The top-level drawer whose name matches the letter's drawer, or the first drawer.
+function folderFor(root: TreeNode, drawer: string): TreeNode | undefined {
+  const folders = root.children.filter((c) => c.kind === "folder");
+  return folders.find((f) => f.name.toLowerCase().includes(drawer)) ?? folders[0];
+}
+
+function newId() {
+  const bytes = crypto.getRandomValues(new Uint8Array(8));
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
 type Pick = (root: TreeNode) => { nodeId: number; change: Change } | null;
 
 export default function WarehousePage() {
@@ -72,6 +144,8 @@ export default function WarehousePage() {
   const [playing, setPlaying] = useState(false);
   const [view, setView] = useState<View>("user");
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const demoIndex = useRef(0);
 
   const reload = useCallback(async () => {
     const [loadedTree, log] = await Promise.all([loadTree(), getLog()]);
@@ -81,7 +155,7 @@ export default function WarehousePage() {
   }, []);
 
   useEffect(() => {
-    reload().catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+    reload().catch((e: unknown) => setError(messageOf(e)));
   }, [reload]);
 
   async function makeChange(label: string, pick: Pick) {
@@ -100,8 +174,28 @@ export default function WarehousePage() {
     setUnsynced(unsyncedPositions(await getLog()));
   }
 
+  async function addLetter() {
+    if (playing || pending.length) return;
+    const template = DEMO_LETTERS[demoIndex.current % DEMO_LETTERS.length];
+    demoIndex.current += 1;
+    try {
+      const root = await loadTree();
+      const folder = folderFor(root, template.drawer);
+      await fileLetter({ ...template, id: newId(), createdAt: new Date().toISOString() }, folder?.id ?? root.id);
+      setNotice(`Filed: ${template.letterType} from ${template.sender}`);
+      await reload();
+    } catch (e: unknown) {
+      setNotice(`Couldn't add the letter: ${messageOf(e)}`);
+    }
+  }
+
   async function syncNow() {
-    await flushSync();
+    try {
+      const { signature } = await flushSync();
+      setNotice(signature ? `Synced to Solana: ${signature.slice(0, 12)}…` : "Synced");
+    } catch (e: unknown) {
+      setNotice(`Sync failed: ${messageOf(e)}`);
+    }
     setUnsynced(unsyncedPositions(await getLog()));
   }
 
@@ -148,6 +242,7 @@ export default function WarehousePage() {
   if (!tree) return <main style={MESSAGE}>Loading cubes…</main>;
 
   const waiting = Object.keys(unsynced).length;
+  const addBlocked = playing || pending.length > 0;
 
   return (
     <main style={{ position: "relative", width: "100vw", height: "100vh" }}>
@@ -177,12 +272,26 @@ export default function WarehousePage() {
 
       <div style={PANEL}>
         <div style={{ fontWeight: 600, marginBottom: 2 }}>Try a change (demo)</div>
+        <button
+          type="button"
+          style={{ ...ADD_BUTTON, opacity: addBlocked ? 0.5 : 1 }}
+          onClick={addLetter}
+          disabled={addBlocked}
+          title={addBlocked ? "Press Play on the pending changes first" : undefined}
+        >
+          Add a letter
+        </button>
         <button type="button" style={BUTTON} onClick={tickTodo}>Tick a to-do</button>
         <button type="button" style={BUTTON} onClick={moveLetter}>Move a letter</button>
         <button type="button" style={BUTTON} onClick={deleteLetter}>Delete a letter</button>
         <button type="button" style={BUTTON} onClick={syncNow} disabled={!waiting}>
           {waiting ? `Sync to Solana (${waiting} waiting)` : "All synced to Solana"}
         </button>
+        {notice && (
+          <div role="status" style={{ color: "#5F5E5A", fontSize: 12, marginTop: 2 }}>
+            {notice}
+          </div>
+        )}
       </div>
 
       {pending.length > 0 && (
