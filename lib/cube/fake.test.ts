@@ -48,7 +48,9 @@ describe("fake cube database", () => {
     expect(node.status?.todosDone[0]).toBe(true);
     checkSizes(tree);
 
-    const { signature } = await fake.flushSync();
+    const { signature, signatures, queued } = await fake.flushSync();
+    expect(signatures.at(-1)).toBe(signature);
+    expect(queued).toBe(false);
     expect(signature).toBeTruthy();
     expect((await fake.syncStatus()).unsyncedCount).toBe(0);
 

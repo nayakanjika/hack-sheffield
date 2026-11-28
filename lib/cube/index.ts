@@ -1,22 +1,23 @@
 // The real cube database, same signatures as lib/cube/fake.ts. Browser only (IndexedDB, localStorage).
 import { openCubeLog, type CubeLog } from "../db";
 import type { LetterRecord } from "../types";
-import { type Box, createBox } from "./box";
+import { type Box, createBox, seedCubeCount } from "./box";
+import { demoLetters } from "./demo";
 import { loadOrCreateBoxKey, saveBoxKey } from "./keys";
 import { restoreBox } from "./restore";
 import * as scrambles from "./scrambles";
 import { getSolver } from "./solver";
 import { createSyncer, type Syncer } from "./sync";
-import type { Change, Entry, Role, SyncStatus, TreeNode } from "./types";
+import type { Change, Entry, FlushResult, Role, SyncStatus, TreeNode } from "./types";
 
 export { CorruptCubeError, WrongKeyError } from "./box";
+export { explorerAddressUrl, explorerTxUrl } from "../solana/types";
 export type * from "./types";
 
 let log: CubeLog | null = null;
 let box: Box | null = null;
 let syncer: Syncer | null = null;
-/** Play was pressed but the sync failed (e.g. offline): retry when the connection comes back. */
-let retryOnReconnect = false;
+const demo = demoLetters(0);
 
 function cubeLog(): CubeLog {
   log ??= openCubeLog();
@@ -24,7 +25,7 @@ function cubeLog(): CubeLog {
 }
 
 function getBox(): Box {
-  box ??= createBox({ key: loadOrCreateBoxKey().key, log: cubeLog(), solver: getSolver() });
+  box ??= createBox({ key: loadOrCreateBoxKey().key, log: cubeLog(), solver: getSolver(), demoLetters: demo });
   return box;
 }
 
@@ -34,9 +35,7 @@ function getSyncer(): Syncer {
 }
 
 if (typeof window !== "undefined") {
-  window.addEventListener("online", () => {
-    if (retryOnReconnect) flushSync().catch(() => {});
-  });
+  window.addEventListener("online", () => syncer?.retryIfQueued());
 }
 
 export function loadTree(): Promise<TreeNode> {
@@ -55,17 +54,13 @@ export function applyChange(nodeId: number, change: Change): Promise<{ entries: 
   return getBox().applyChange(nodeId, change);
 }
 
-/** "Play": send pending rows to Solana. If it fails, it retries by itself when back online. */
-export async function flushSync(): Promise<{ signature: string | null }> {
+/**
+ * "Play": send pending rows to Solana (signed on the server). Offline, it doesn't fail: it returns
+ * queued: true and retries by itself when the connection is back.
+ */
+export async function flushSync(): Promise<FlushResult> {
   await getBox().ready;
-  try {
-    const result = await getSyncer().flushSync();
-    retryOnReconnect = false;
-    return result;
-  } catch (e) {
-    retryOnReconnect = true;
-    throw e;
-  }
+  return getSyncer().flushSync();
 }
 
 export function cubeMoves(position: number): Promise<string[]> {
@@ -99,15 +94,17 @@ export function keyToScrambles(key: Uint8Array): Promise<[string, string]> {
 
 /** Rebuild the box from Solana. Replaces this browser's box (refuses if it has unsynced work). */
 export async function restore(pair: [string, string]): Promise<TreeNode> {
+  await box?.ready.catch(() => {}); // don't race a fresh box that's still seeding
   const { key, tree } = await restoreBox({
     scrambles: pair,
     log: cubeLog(),
     scratch: openCubeLog("cubicle-restore-check"),
     solver: getSolver(),
+    seedCubes: seedCubeCount(demo),
   });
   saveBoxKey(key);
+  syncer?.stop();
   box = null;
   syncer = null;
-  retryOnReconnect = false;
   return tree;
 }

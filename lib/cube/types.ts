@@ -50,6 +50,18 @@ export interface SyncStatus {
   boxAddress: string | null;
   lastSignature: string | null;
   unsyncedCount: number;
+  /** Play was pressed but we're offline (or Solana is down): changes are waiting and will retry. */
+  queued: boolean;
+}
+
+/** What Play (flushSync) returns. Never rejects for being offline: it queues instead. */
+export interface FlushResult {
+  /** Last transaction of this sync, or null if nothing was sent. */
+  signature: string | null;
+  /** Every transaction of this sync, in order (one sync can need several). */
+  signatures: string[];
+  /** True if some changes are still waiting (offline / Solana unreachable); they retry by themselves. */
+  queued: boolean;
 }
 
 /** Raw cube state as cubejs stores it. Centres are always [0..5] here. */

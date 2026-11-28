@@ -15,6 +15,8 @@ export async function restoreBox(opts: {
   /** Empty log used to check the download before touching `log`. */
   scratch: CubeLog;
   solver: Solver;
+  /** Rows a fresh box writes by itself (folders + demo letters); these may be overwritten. */
+  seedCubes?: number;
   fetch?: Fetch;
   baseUrl?: string;
 }): Promise<{ key: Uint8Array; tree: TreeNode }> {
@@ -31,9 +33,9 @@ export async function restoreBox(opts: {
     await opts.scratch.clear();
   }
 
-  // A brand-new browser has only its own unsynced seed folders; anything beyond that is the user's work.
+  // A brand-new browser has only its own unsynced seed; anything beyond that is the user's work.
   const local = await opts.log.all();
-  if (local.slice(SEED_CUBES).some((e) => !e.synced)) {
+  if (local.slice(opts.seedCubes ?? SEED_CUBES).some((e) => !e.synced)) {
     throw new Error("This browser has changes that aren't on Solana yet. Press Play first.");
   }
 
