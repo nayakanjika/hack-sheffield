@@ -46,12 +46,27 @@ export function createLocalSolver(): TimedSolver {
 
 type Reply = { id: number; moves?: string; ms: number; error?: string };
 
-/** Browser solver backed by lib/cube/solver.worker.ts. Calls are answered in order. */
+/**
+ * Browser solver backed by lib/cube/solver.worker.ts. Calls are answered in order.
+ * If the worker can't start (seen in production builds: "Missing worker bootstrap config"), it falls back to
+ * solving on the page: slower (the first solve blocks for a few seconds), but the app still loads.
+ */
 export function createWorkerSolver(): TimedSolver & { init(): Promise<void> } {
   const stats = newStats();
   const worker = new Worker(new URL("./solver.worker.ts", import.meta.url), { type: "module" });
   const pending = new Map<number, { resolve: (r: Reply) => void; reject: (e: Error) => void }>();
   let nextId = 1;
+  let broken = false;
+  let fallback: TimedSolver | null = null;
+
+  worker.onerror = (event) => {
+    event.preventDefault();
+    if (broken) return;
+    broken = true;
+    console.warn("Solver worker failed to start; solving on the page instead.", event.message);
+    for (const p of pending.values()) p.reject(new Error("Solver worker failed"));
+    pending.clear();
+  };
 
   worker.onmessage = (event: MessageEvent<Reply>) => {
     const reply = event.data;
@@ -63,6 +78,7 @@ export function createWorkerSolver(): TimedSolver & { init(): Promise<void> } {
   };
 
   function send(msg: { type: "init" } | { type: "solve"; state: CubeState }): Promise<Reply> {
+    if (broken) return Promise.reject(new Error("Solver worker failed"));
     const id = nextId++;
     return new Promise((resolve, reject) => {
       pending.set(id, { resolve, reject });
@@ -72,9 +88,14 @@ export function createWorkerSolver(): TimedSolver & { init(): Promise<void> } {
 
   let initPromise: Promise<void> | null = null;
   function init() {
-    initPromise ??= send({ type: "init" }).then((r) => {
-      stats.initMs = r.ms;
-    });
+    initPromise ??= send({ type: "init" }).then(
+      (r) => {
+        stats.initMs = r.ms;
+      },
+      (e) => {
+        if (!broken) throw e;
+      },
+    );
     return initPromise;
   }
 
@@ -82,10 +103,18 @@ export function createWorkerSolver(): TimedSolver & { init(): Promise<void> } {
     stats,
     init,
     async solve(state: CubeState) {
-      await init();
-      const reply = await send({ type: "solve", state });
-      record(stats, reply.ms);
-      return reply.moves ?? "";
+      if (!broken) {
+        try {
+          await init();
+          const reply = await send({ type: "solve", state });
+          record(stats, reply.ms);
+          return reply.moves ?? "";
+        } catch (e) {
+          if (!broken) throw e;
+        }
+      }
+      fallback ??= createLocalSolver();
+      return fallback.solve(state);
     },
   };
 }
