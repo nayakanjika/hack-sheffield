@@ -6,19 +6,16 @@ import { useEffect, useId, useRef, useState } from "react";
 import AccessibilityPanel from "./AccessibilityPanel";
 import { AccessibilityIcon } from "./icons";
 import { styles } from "./styles";
-import { logOut } from "./useSession";
+import SyncIndicator from "./SyncIndicator";
 
-/** Nav per role: a carer gets "Carer" | "Out" (no Backend). */
-const NAV = {
-  user: [
-    { href: "/profile", label: "User" },
-    { href: "/backend", label: "Backend" },
-  ],
-  carer: [{ href: "/carer-view", label: "Carer" }],
-} as const;
+interface Props {
+  /** "user": the person whose letters live on this device (no account). "carer": Auth0 under /carer. */
+  mode?: "user" | "carer";
+  /** Carer mode only: whether there's an Auth0 session (shows "Out"). */
+  carerLoggedIn?: boolean;
+}
 
-/** "guest" (login page): just the accessibility button, no nav. */
-export default function TopBar({ mode = "user" }: { mode?: "user" | "carer" | "guest" }) {
+export default function TopBar({ mode = "user", carerLoggedIn = false }: Props) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -48,40 +45,52 @@ export default function TopBar({ mode = "user" }: { mode?: "user" | "carer" | "g
 
   return (
     <header className={styles.topBar}>
-      <div ref={wrapRef} className={styles.settingsWrap}>
-        <button
-          ref={buttonRef}
-          type="button"
-          className={styles.settingsButton}
-          aria-label="Accessibility settings"
-          aria-expanded={open}
-          aria-controls={open ? panelId : undefined}
-          onClick={() => setOpen((v) => !v)}
-        >
-          <AccessibilityIcon />
-        </button>
-        {open && <AccessibilityPanel id={panelId} headingId={headingId} />}
+      <div className={styles.topLeft}>
+        <div ref={wrapRef} className={styles.settingsWrap}>
+          <button
+            ref={buttonRef}
+            type="button"
+            className={styles.settingsButton}
+            aria-label="Accessibility settings"
+            aria-expanded={open}
+            aria-controls={open ? panelId : undefined}
+            onClick={() => setOpen((v) => !v)}
+          >
+            <AccessibilityIcon />
+          </button>
+          {open && <AccessibilityPanel id={panelId} headingId={headingId} />}
+        </div>
+        {/* The device's own box only: the carer side never touches it. */}
+        {mode === "user" && <SyncIndicator />}
       </div>
 
-      {mode !== "guest" && (
-      <nav aria-label="Account">
+      <nav aria-label={mode === "carer" ? "Carer" : "Main"}>
         <div className={styles.nav}>
-          {NAV[mode].map(({ href, label }) => (
-            <Link
-              key={href}
-              href={href}
-              className={styles.navLink}
-              aria-current={pathname === href ? "page" : undefined}
-            >
-              {label}
-            </Link>
-          ))}
-          <button type="button" className={styles.navLink} aria-label="Log out" onClick={() => void logOut()}>
-            Out
-          </button>
+          {mode === "user" ? (
+            <>
+              <Link href="/backup" className={styles.navLink} aria-current={pathname === "/backup" ? "page" : undefined}>
+                Backup
+              </Link>
+              {/* Plain <a>: /carer runs through the Auth0 proxy, so it must be a full page load. */}
+              <a href="/carer" className={styles.navLink}>
+                Carer login
+              </a>
+            </>
+          ) : (
+            <>
+              <a href="/carer" className={styles.navLink} aria-current={pathname.startsWith("/carer") ? "page" : undefined}>
+                Carer
+              </a>
+              {carerLoggedIn && (
+                // Plain <a> to Auth0's logout. The full page load also drops any letters held in memory.
+                <a href="/auth/logout" className={styles.navLink} aria-label="Log out">
+                  Out
+                </a>
+              )}
+            </>
+          )}
         </div>
       </nav>
-      )}
     </header>
   );
 }
