@@ -11,7 +11,7 @@ import { ShieldIcon, WarningIcon } from "./icons";
 import ItemCard from "./ItemCard";
 import { styles } from "./styles";
 
-/** Due in the next 7 days, not done, and not already in the Emergency section. */
+/** Due in the next 7 days, not done, and not already in the "Needs attention soon" section. */
 function upcomingThisWeek(items: Item[]): Item[] {
   return items
     .filter((item) => {
@@ -71,11 +71,11 @@ export default function CarerDashboard({ items, onClose }: Props) {
 
       <section aria-labelledby="carer-emergency" className={styles.carerSection}>
         <h2 id="carer-emergency" className={styles.subheading}>
-          <WarningIcon className={styles.badgeIcon} /> Emergency
+          <WarningIcon className={styles.badgeIcon} /> Needs attention soon
           {emergencies.length > 0 && <span className={`${styles.catCount} ${styles.countUrgent}`}>{emergencies.length}</span>}
         </h2>
         {emergencies.length === 0 ? (
-          <p className={styles.empty}>Nothing urgent right now.</p>
+          <p className={styles.empty}>Nothing needs attention right now.</p>
         ) : (
           <ul className={styles.grid}>
             {emergencies.map((item) => (

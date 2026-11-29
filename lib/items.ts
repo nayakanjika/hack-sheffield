@@ -104,7 +104,7 @@ export const SOON_DAYS = 3;
 
 type UrgencyInput = Pick<Item, "urgent" | "deadline" | "status">;
 
-/** Emergency = a confirmed warning, or past its deadline, and not done yet. */
+/** Needs attention = a confirmed warning, or expired (past its deadline), and not done yet. */
 export function isEmergency(item: UrgencyInput): boolean {
   if (item.status === "done") return false;
   const days = daysUntil(item.deadline);
@@ -130,11 +130,11 @@ export function formatDeadline(isoDate: string | null, style: "short" | "long"):
   return new Intl.DateTimeFormat("en-GB", options).format(new Date(Date.UTC(y, m - 1, d))).replace(",", "");
 }
 
-/** "Overdue by 2 days", "Due today", "Due tomorrow", "Due in 3 days", or null if it's further off. */
+/** "Expired 2 days ago", "Due today", "Due tomorrow", "Due in 3 days", or null if it's further off. */
 export function urgencyLabel(isoDate: string | null): string | null {
   const days = daysUntil(isoDate);
   if (days === null || days > SOON_DAYS) return null;
-  if (days < 0) return days === -1 ? "Overdue by 1 day" : `Overdue by ${-days} days`;
+  if (days < 0) return days === -1 ? "Expired yesterday" : `Expired ${-days} days ago`;
   if (days === 0) return "Due today";
   return days === 1 ? "Due tomorrow" : `Due in ${days} days`;
 }

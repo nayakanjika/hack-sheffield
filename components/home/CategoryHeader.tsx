@@ -11,7 +11,7 @@ interface Props {
 /** "Money · 3 items" above the grid, with the filter's colour square. Announced politely when it changes. */
 export default function CategoryHeader({ filter, count }: Props) {
   const category = filter === "all" || filter === "emergency" ? null : CATEGORIES[filter];
-  const label = filter === "emergency" ? "Emergency" : category ? category.label : "All letters";
+  const label = filter === "emergency" ? "Needs attention soon" : category ? category.label : "All letters";
   return (
     <div aria-live="polite" className={styles.catHeader}>
       <h2 className={styles.heading}>

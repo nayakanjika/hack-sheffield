@@ -22,7 +22,7 @@ interface Entry {
 }
 
 const ENTRIES: Entry[] = [
-  { id: "emergency", label: "Emergency", fill: styles.urgent, icon: null },
+  { id: "emergency", label: "Needs attention soon", fill: styles.urgent, icon: null },
   { id: "all", label: "All", fill: null, icon: "▦" },
   ...CATEGORY_LIST.map((c) => ({ id: c.id, label: c.label, fill: styles[c.colour], icon: c.icon })),
 ];
@@ -100,7 +100,7 @@ export default function CategorySidebar({ filter, counts, basePath = "/home" }: 
                   {isEmergency ? <WarningIcon className={styles.badgeIcon} /> : entry.icon}
                 </span>
                 <span className={styles.catLabel}>{entry.label}</span>
-                {/* Emergency hides its count at zero; categories always show theirs. */}
+                {/* "Needs attention soon" hides its count at zero; categories always show theirs. */}
                 {!(isEmergency && count === 0) && (
                   <span className={`${styles.catCount} ${isEmergency ? styles.countUrgent : ""}`}>
                     {count}

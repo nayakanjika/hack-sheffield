@@ -25,7 +25,7 @@ export default function CardGrid({ items, filter = "all", onOpen }: Props) {
       return (
         <div className={styles.empty}>
           <p>
-            <strong>Nothing urgent right now.</strong> Letters that are overdue or marked urgent will show up here.
+            <strong>Nothing needs attention right now.</strong> Letters that have expired or need action soon will show up here.
           </p>
           <p>
             <Link href="/home" scroll={false}>

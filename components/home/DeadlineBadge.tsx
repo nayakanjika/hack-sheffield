@@ -12,7 +12,7 @@ interface Props {
 /**
  * Deadline note beside the date on a card:
  * - due within 3 days: orange "Due in 2 days" badge (the only use of orange)
- * - overdue: bold "Overdue by 2 days" text (the red Emergency badge already flags it)
+ * - expired: bold "Expired 2 days ago" text (the red "Expired" badge already flags it)
  * - otherwise nothing. Done items show no countdown.
  */
 export default function DeadlineBadge({ deadline, level, done = false }: Props) {
@@ -22,7 +22,7 @@ export default function DeadlineBadge({ deadline, level, done = false }: Props) 
   const days = daysUntil(deadline);
   if (days !== null && days < 0) return <span className={styles.overdueText}>{label}</span>;
   if (level === "soon") return <span className={`${styles.badge} ${styles.soon}`}>{label}</span>;
-  // Urgent but not overdue: the Emergency badge is the highlight; the label stays plain text.
+  // Needs attention but not expired: the red badge is the highlight; the label stays plain text.
   return <span className={styles.due}>{label}</span>;
 }
 
