@@ -16,7 +16,7 @@ export const FRAME_H = SHELF_BASE + MAX_STACK * LEVEL_H + 1.4;
 export const EDGE = 3;
 const AISLE = 3.6;
 const MARGIN = 0.8; // planks between the shelves and the frame (at least)
-const GAP = 2.5; // the same gap between every pair of neighbouring sections
+const GAP = 5.5; // the same gap between every pair of neighbouring sections
 const MIN_SIDE = 30;
 
 export interface Bay { x: number; z: number; rightPost: boolean }
