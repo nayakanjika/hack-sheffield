@@ -47,7 +47,7 @@ export function CloseIcon() {
   );
 }
 
-/** Warning triangle: always shown with the word "Emergency". */
+/** Warning triangle: always shown with words ("Needs attention soon" or "Expired"). */
 export function WarningIcon({ className }: { className?: string }) {
   return (
     <svg {...common} strokeWidth={2.5} className={className}>

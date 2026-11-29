@@ -62,7 +62,7 @@ export default function ItemModal({ item, onClose, onChange }: Props) {
           <p className={styles.muted}>{item.letterType}</p>
 
           <div className={styles.cardTags}>
-            {isEmergency(item) && <EmergencyBadge />}
+            {isEmergency(item) && <EmergencyBadge deadline={item.deadline} />}
             <CategoryChip category={item.category} />
             {item.archived && <span className={`${styles.badge} ${styles.doneBadge}`}>Archived</span>}
           </div>

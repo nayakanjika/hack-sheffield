@@ -41,7 +41,7 @@ export default function CarerItemModal({ item, onClose }: Props) {
           {full && <p className={styles.muted}>{item.letterType}</p>}
 
           <div className={styles.cardTags}>
-            {isEmergency(item) && <EmergencyBadge />}
+            {isEmergency(item) && <EmergencyBadge deadline={item.deadline} />}
             <CategoryChip category={item.category} />
           </div>
 

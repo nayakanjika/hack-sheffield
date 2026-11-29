@@ -26,7 +26,7 @@ export default function ItemCard({ item, onOpen, compact = false }: Props) {
       <span className={`${styles.strip} ${styles.pattern} ${styles[colour]}`} aria-hidden="true" />
       <span className={styles.cardBody}>
         <span className={styles.cardTags}>
-          {emergency && <EmergencyBadge />}
+          {emergency && <EmergencyBadge deadline={item.deadline} />}
           <CategoryChip category={item.category} />
           {done && <span className={`${styles.badge} ${styles.doneBadge}`}>Done</span>}
           {!compact && !item.read && <span className={`${styles.badge} ${styles.newBadge}`}>New</span>}
