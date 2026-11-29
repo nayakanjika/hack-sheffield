@@ -56,8 +56,17 @@ const readStep = createStep({
         {
           role: "user",
           content: [
-            { type: "image", image: inputData.image, mimeType: inputData.mimeType },
-            { type: "text", text: "Extract the facts from this document." },
+            inputData.mimeType === "application/pdf"
+              ? {
+                  // PDFs go to the model as a file part (base64 without the data: prefix);
+                  // Gemini reads text and scanned pages, multi-page included.
+                  type: "file" as const,
+                  data: inputData.image.slice(inputData.image.indexOf(",") + 1),
+                  mimeType: "application/pdf",
+                  filename: "letter.pdf",
+                }
+              : { type: "image" as const, image: inputData.image, mimeType: inputData.mimeType },
+            { type: "text", text: "Extract the facts from this document. If it has several pages, read all of them." },
           ],
         },
       ],
@@ -98,14 +107,41 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const cleanDate = (d: string | null | undefined) => (d && ISO_DATE.test(d) ? d : null);
 
 /** Hard limits the prompts ask for, enforced in code. */
-function normalise(draft: Draft): Draft {
+export function normalise(draft: Draft): Draft {
+  const todos = draft.todos.slice(0, 5).map((t) => ({ ...t, due: cleanDate(t.due) }));
+  const forms = draft.forms.slice(0, 5).map((f) => ({ ...f, due: cleanDate(f.due) }));
+  // The model sometimes leaves `deadline` empty while a to-do has a date (e.g. "attend the appointment
+  // on 16 Dec"). The deadline is the earliest date the reader must act by, so fall back to that.
+  const dues = [...todos, ...forms].map((x) => x.due).filter((d): d is string => d !== null).sort();
   return {
     ...draft,
-    todos: draft.todos.slice(0, 5).map((t) => ({ ...t, due: cleanDate(t.due) })),
-    forms: draft.forms.slice(0, 5).map((f) => ({ ...f, due: cleanDate(f.due) })),
+    todos,
+    forms,
     flags: draft.flags.slice(0, 5),
-    deadline: cleanDate(draft.deadline),
+    deadline: cleanDate(draft.deadline) ?? dues[0] ?? null,
   };
+}
+
+const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9£$€%]+/g, " ").trim();
+
+/**
+ * Deterministic safety net for warnings. The Reader lists the letter's consequences (fines, losing a
+ * right, court...) with exact quotes. A flag quoting one of them is a warning; if no flag covers any
+ * consequence, add the first one (English only: the Reader writes in the letter's language).
+ */
+export function promoteWarnings(draft: Draft, consequences: { text: string; quote: string }[], language: string): Draft {
+  if (!consequences.length) return draft;
+  const quotes = consequences.map((c) => squash(c.quote)).filter((q) => q.length > 8);
+  const matches = (quote: string) => {
+    const q = squash(quote);
+    return q.length > 8 && quotes.some((c) => c.includes(q) || q.includes(c));
+  };
+  const flags = draft.flags.map((f) => (f.kind === "info" && matches(f.quote) ? { ...f, kind: "warning" as const } : f));
+  if (!flags.some((f) => f.kind === "warning") && language.toLowerCase().startsWith("en") && flags.length < 5) {
+    const c = consequences[0];
+    flags.unshift({ kind: "warning", text: c.text, quote: c.quote });
+  }
+  return { ...draft, flags };
 }
 
 const checkStep = createStep({
@@ -128,7 +164,8 @@ ${JSON.stringify(draft)}`,
       console.info("[checker] removed/changed:", checked.removed);
     }
     // The Checker verifies claims; the drawer is the Explainer's call (it sees the drawer labels).
-    const proposal: Proposal = { ...normalise({ ...checked.draft, drawer: draft.drawer }), language, readingLevel };
+    const reviewed = promoteWarnings({ ...checked.draft, drawer: draft.drawer }, extract.consequences, language);
+    const proposal: Proposal = { ...normalise(reviewed), language, readingLevel };
     return proposal;
   },
 });

@@ -80,3 +80,19 @@ export async function compressImage(file: File): Promise<Blob> {
     decoded.cleanup();
   }
 }
+
+export const MAX_PDF_BYTES = 15 * 1024 * 1024;
+
+export function isPdf(file: Blob): boolean {
+  return file.type === "application/pdf" || (file instanceof File && /\.pdf$/i.test(file.name));
+}
+
+/**
+ * Ready a scan for upload: photos are shrunk to a JPEG (compressImage); PDFs are sent as they are
+ * (Gemini reads them directly, every page). Throws a readable message if a PDF is too big.
+ */
+export async function prepareUpload(file: File): Promise<Blob> {
+  if (!isPdf(file)) return compressImage(file);
+  if (file.size > MAX_PDF_BYTES) throw new Error("That PDF is too big. Please use one under 15 MB.");
+  return file.type === "application/pdf" ? file : new Blob([file], { type: "application/pdf" });
+}

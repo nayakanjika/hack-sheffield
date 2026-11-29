@@ -36,7 +36,7 @@ export async function scanLetter(
   }
 
   const body = new FormData();
-  body.append("image", image, "letter.jpg");
+  body.append("image", image, image.type === "application/pdf" ? "letter.pdf" : "letter.jpg");
   body.append("language", language);
   body.append("readingLevel", readingLevel);
 

@@ -14,7 +14,7 @@ import ItemModal from "@/components/home/ItemModal";
 import { styles } from "@/components/home/styles";
 import { ask, scanLetter, transcribe } from "@/lib/api";
 import { parseCategory } from "@/lib/categories";
-import { compressImage } from "@/lib/image";
+import { prepareUpload } from "@/lib/image";
 import { countByCategory, filterItems, toItem, type Item } from "@/lib/items";
 import { applyChange, folderForDrawer, loadLetters, onEntries } from "@/lib/letters";
 import { savePending } from "@/lib/pending";
@@ -111,8 +111,8 @@ function Home() {
   async function onScan(file: File) {
     const { language, readingLevel } = getSettings();
     try {
-      setStatus({ text: "Getting your photo ready…", error: false });
-      const image = await compressImage(file);
+      setStatus({ text: "Getting your letter ready…", error: false });
+      const image = await prepareUpload(file);
       if (!navigator.onLine) {
         await addToQueue(image, language, readingLevel);
         setStatus({ text: "You're offline. We'll read this letter when you're back online.", error: false });
@@ -122,8 +122,12 @@ function Home() {
       const { runId, proposal } = await scanLetter(image, language, readingLevel);
       savePending({ runId, proposal });
       router.push("/approve");
-    } catch {
-      setStatus({ text: "Couldn't read that letter. Try again with a clear photo in good light.", error: true });
+    } catch (error) {
+      const tooBig = error instanceof Error && error.message.startsWith("That PDF is too big");
+      setStatus({
+        text: tooBig ? error.message : "Couldn't read that letter. Try again with a clear photo or a PDF.",
+        error: true,
+      });
     }
   }
 

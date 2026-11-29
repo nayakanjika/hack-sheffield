@@ -25,13 +25,30 @@ const PRIMARY_COOLDOWN_MS = 60_000;
 let primaryDownUntil = 0;
 
 async function attempt<S extends z.ZodType>(agent: Agent, input: Input, schema: S, seconds: number) {
-  const res = await agent.generate(input, {
-    structuredOutput: { schema },
-    modelSettings: { maxRetries: 1 },
-    abortSignal: AbortSignal.timeout(seconds * 1000),
+  const abort = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // The abort signal alone isn't always honoured by every provider (seen: an OpenRouter call
+  // running ~4 min past it), so also race a timer: the user never waits longer than `seconds`.
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      abort.abort();
+      reject(new Error(`timed out after ${seconds}s`));
+    }, seconds * 1000);
   });
-  // On timeout/overload generate() returns object: undefined instead of throwing.
-  return (res.object ?? null) as z.infer<S> | null;
+  try {
+    const res = await Promise.race([
+      agent.generate(input, {
+        structuredOutput: { schema },
+        modelSettings: { maxRetries: 1 },
+        abortSignal: abort.signal,
+      }),
+      deadline,
+    ]);
+    // On timeout/overload generate() returns object: undefined instead of throwing.
+    return (res.object ?? null) as z.infer<S> | null;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 const why = (e: unknown) => (e instanceof Error ? e.message : String(e));
