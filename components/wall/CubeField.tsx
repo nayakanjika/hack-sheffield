@@ -40,6 +40,8 @@ const SHELL_GEOMETRY = new THREE.BoxGeometry(1.1, 1.1, 1.1);
 const BODY_MATERIAL = new THREE.MeshStandardMaterial({ color: "#1F1E1C", roughness: 0.7 });
 const STICKER_MATERIAL = new THREE.MeshStandardMaterial({ color: "#FFFFFF", roughness: 0.45 });
 const PICK_MATERIAL = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+/** Name of the invisible pick boxes, so the flight crosshair can aim at cubes (components/flight/Aim.tsx). */
+export const PICK_NAME = "cube-pick";
 const PLATE_MATERIAL = new THREE.MeshBasicMaterial({ color: "#FFFFFF" });
 const SHELL_MATERIAL = new THREE.MeshBasicMaterial({
   color: "#FFFFFF", transparent: true, opacity: 0.5, depthWrite: false,
@@ -303,7 +305,7 @@ export default function CubeField({
     <group>
       <instancedMesh ref={bodyRef} args={[BODY_GEOMETRY, BODY_MATERIAL, n * BLOCKS]} frustumCulled={false} />
       <instancedMesh ref={stickerRef} args={[STICKER_GEOMETRY, STICKER_MATERIAL, n * STICKERS_PER_CUBE]} frustumCulled={false} />
-      <instancedMesh ref={pickRef} args={[PICK_GEOMETRY, PICK_MATERIAL, n]} frustumCulled={false} {...pickHandlers} />
+      <instancedMesh ref={pickRef} name={PICK_NAME} args={[PICK_GEOMETRY, PICK_MATERIAL, n]} frustumCulled={false} {...pickHandlers} />
       <instancedMesh ref={plateRef} args={[PLATE_GEOMETRY, PLATE_MATERIAL, n]} frustumCulled={false} />
       <instancedMesh
         ref={shellRef}

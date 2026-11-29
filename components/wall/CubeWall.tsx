@@ -15,6 +15,9 @@ import { theme } from "./theme";
 import Link from "next/link";
 import FlyControls from "../flight/FlyControls";
 import FlightHud from "../flight/FlightHud";
+import Aim from "../flight/Aim";
+import Crosshair from "../flight/Crosshair";
+import CubeInfo from "../flight/CubeInfo";
 import { FLIGHT_FOV, landingShot, type Pose } from "../flight/flight";
 
 const VIEWS: { id: View; label: string }[] = [
@@ -594,6 +597,9 @@ export default function CubeWall({
   const [flying, setFlying] = useState(false);
   const [landTarget, setLandTarget] = useState<Vec3 | null>(null);
   const flightPose = useRef<Pose | null>(null);
+  // The cube under the crosshair while flying (its index in shownSlots), shown in place of the top-left card.
+  const [aimed, setAimed] = useState<number | null>(null);
+  const aimedSlot = flying && aimed !== null ? shownSlots[aimed] : undefined;
   // Land where flying stopped: the orbit camera circles the point ahead ("Reset view" goes home).
   const stopFlying = useCallback(() => {
     const pose = flightPose.current;
@@ -857,15 +863,22 @@ export default function CubeWall({
           />
 
           {flying ? (
-            <FlyControls floor={layout.floor} shelfHeight={FRAME_H} poseRef={flightPose} onStop={stopFlying} />
+            <>
+              <FlyControls floor={layout.floor} shelfHeight={FRAME_H} poseRef={flightPose} onStop={stopFlying} />
+              <Aim onAim={setAimed} />
+            </>
           ) : (
             <OrbitControls makeDefault target={landTarget ?? home.target} maxPolarAngle={Math.PI / 2.2} />
           )}
         </Canvas>
 
         {flying && <FlightHud onStop={stopFlying} />}
+        {flying && <Crosshair active={!!aimedSlot} />}
+        {aimedSlot && (
+          <CubeInfo slot={aimedSlot} showRole={!outsider} version={moves[aimedSlot.position] ?? ""} />
+        )}
 
-        {info && (
+        {info && !aimedSlot && (
           <div style={{ ...CARD, position: "absolute", top: 16, left: 16, maxWidth: 360, pointerEvents: "none" }}>
             <div style={{ fontWeight: 600 }}>{info.title}</div>
             <div style={{ color: theme.textMuted, marginTop: 2 }}>{info.detail}</div>
@@ -873,7 +886,7 @@ export default function CubeWall({
           </div>
         )}
 
-        {outsider && (
+        {outsider && !aimedSlot && (
           <div style={{ ...CARD, position: "absolute", top: 16, left: 16, maxWidth: 360 }}>
             <div style={{ fontWeight: 600 }}>Outsider view: what Solana sees</div>
             <div style={{ color: theme.textMuted, marginTop: 2 }}>
