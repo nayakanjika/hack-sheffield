@@ -12,6 +12,7 @@ import {
 import { splitMoves } from "./cubeState";
 import CubeField, { CHANGE_STEP, roleColour, STEP } from "./CubeField";
 import { theme } from "./theme";
+import Link from "next/link";
 import FlyControls from "../flight/FlyControls";
 import FlightHud from "../flight/FlightHud";
 import { FLIGHT_FOV, landingShot, type Pose } from "../flight/flight";
@@ -469,6 +470,7 @@ export default function CubeWall({
   onChangeDone,
   onOpen,
   highlightId,
+  backLink,
 }: {
   tree: TreeNode;
   moves: Record<number, string>;
@@ -480,6 +482,8 @@ export default function CubeWall({
   onChangeDone?: () => void;
   onOpen?: (nodeId: number | null) => void;
   highlightId?: number | null;
+  /** A link back into the app (e.g. the Letters page), at the far left of the top bar. */
+  backLink?: { href: string; label: string };
 }) {
   const outsider = view === "outsider";
 
@@ -705,6 +709,20 @@ export default function CubeWall({
           padding: "0 16px", background: theme.bar.bg, color: theme.bar.text, fontSize: 14,
         }}
       >
+        {backLink && (
+          <Link
+            href={backLink.href}
+            className="cw-focus"
+            aria-label={`Back to ${backLink.label}`}
+            style={{
+              ...BAR_BUTTON, flex: "none", gap: 6, background: "transparent", color: theme.bar.text,
+              border: `1px solid ${theme.bar.border}`, textDecoration: "none", whiteSpace: "nowrap",
+            }}
+          >
+            <span aria-hidden="true">←</span>
+            {backLink.label}
+          </Link>
+        )}
         <span aria-hidden="true" style={{ display: "grid", gridTemplateColumns: "repeat(2, 7px)", gap: 2 }}>
           {[theme.stickers.F, theme.stickers.R, theme.stickers.B, theme.stickers.D].map((c) => (
             <span key={c} style={{ width: 7, height: 7, borderRadius: 1, background: c }} />
