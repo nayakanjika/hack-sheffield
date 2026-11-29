@@ -84,7 +84,7 @@ export default function VoiceSearch({ view }: { view: "list" | "wall" }) {
       }));
       const res = await ask({ question: text, letters, language: getSettings().language });
       setResult(res);
-      if (res.letterId && view === "wall") router.push(`/?highlight=${res.letterId}`);
+      if (res.letterId && view === "wall") router.push(`/demo?highlight=${res.letterId}`);
     } catch (err) {
       console.error(err);
       setError("Sorry, something went wrong. Please try again.");
