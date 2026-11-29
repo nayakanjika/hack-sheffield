@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Processing from "@/components/Processing";
 import ScanButton from "@/components/ScanButton";
 import { scanLetter } from "@/lib/api";
-import { compressImage } from "@/lib/image";
+import { prepareUpload } from "@/lib/image";
 import { savePending } from "@/lib/pending";
 import { addToQueue } from "@/lib/queue";
 import { getSettings } from "@/lib/settings";
@@ -47,8 +47,8 @@ export default function ScanPage() {
   async function handleFile(file: File) {
     try {
       setPhase({ kind: "preparing" });
-      const image = await compressImage(file);
-      setPreviewUrl(URL.createObjectURL(image));
+      const image = await prepareUpload(file);
+      if (image.type.startsWith("image/")) setPreviewUrl(URL.createObjectURL(image)); // no <img> preview for a PDF
       const { language, readingLevel } = getSettings();
 
       if (!navigator.onLine) {
