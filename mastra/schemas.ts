@@ -27,7 +27,10 @@ export const readerExtractSchema = z.object({
   ),
   consequences: z
     .array(z.object({ text: z.string(), quote: quoteField }))
-    .describe("Penalties, fines, losing a right, court, eviction, cut-offs"),
+    .describe(
+      "Everything that gets worse if a date is missed or nothing is done: penalties, fines, a charge or " +
+        "price going up (e.g. a discount only if paid early), losing a right, payment or benefit, court, eviction, cut-offs",
+    ),
   unusualTerms: z.array(z.object({ term: z.string(), quote: quoteField })),
   keyPoints: z
     .array(z.object({ text: z.string(), quote: quoteField }))

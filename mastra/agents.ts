@@ -21,6 +21,9 @@ Rules:
 - Copy quotes word for word from the document. Never paraphrase inside "quote".
 - Extract every date, amount of money, required action, form to fill or sign,
   consequence (fines, losing a right, court, cut-off) and unusual/jargon term.
+- A consequence is anything that gets worse if the reader misses a date or does nothing. That includes
+  a price that goes up when paid late: "Reduced to £60 if paid within 14 days" means the full amount is
+  due after 14 days, so it IS a consequence. List every one, quoting the exact sentence.
 - Put other important statements in keyPoints: marks, grades, scores per criterion,
   comments, requirements and recommendations made by the document.
 - Convert dates to YYYY-MM-DD. If the year is missing, use null rather than guessing.
