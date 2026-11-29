@@ -1,0 +1,46 @@
+{
+  "cli_version": "0.13.5",
+  "checkpoint_id": "01M8JCW63N1B7ZRHDHDVNV3QGH",
+  "strategy": "manual-commit",
+  "branch": "anjika/warehouse-look",
+  "checkpoints_count": 8,
+  "files_touched": [
+    "app/carer/demo/page.tsx",
+    "app/login/LoginPanel.tsx",
+    "app/login/page.tsx",
+    "components/home/CategorySidebar.tsx",
+    "components/home/HomeShell.tsx",
+    "components/home/SyncIndicator.tsx",
+    "components/home/TopBar.tsx"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 124,
+    "cache_creation_tokens": 79382,
+    "cache_read_tokens": 35921667,
+    "output_tokens": 53284,
+    "api_call_count": 54
+  },
+  "redaction": {
+    "replacements": 222,
+    "layers": {
+      "betterleaks": 18,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 20,
+      "credentialed_uri": 0,
+      "entropy": 149,
+      "key_context": 45,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
