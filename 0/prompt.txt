@@ -1,0 +1,73 @@
+<task-notification>
+<task-id>b60799y5u</task-id>
+<tool-use-id>toolu_016W3jR79BhZtwgMpSFo6TQ5</tool-use-id>
+<output-file>C:\Users\nayak\AppData\Local\Temp\claude\a9ea786fc566fc34\e28418fd-fcf3-4ae9-a33f-cebbc7f4d577\tasks\b60799y5u.output</output-file>
+<status>failed</status>
+<summary>Background command "Restart the dev server in the background" failed with exit code 127</summary>
+</task-notification>
+
+---
+
+push all changes
+
+---
+
+push
+
+---
+
+<pasted_content id="2ab7">
+Migrate the app from the mock auth/data to the real system. Read these files before changing anything: lib/auth0.ts, proxy.ts, app/carer/page.tsx, lib/letters.ts, lib/cube/*, app/carer/viewBox.ts. Do NOT modify lib/cube, lib/letters.ts, lib/auth0.ts or viewBox.ts. They are tested. Build on top of them.
+
+## Model
+- Ordinary users have NO account. Their letters are encrypted cubes on their device, backed up to Solana.
+- Carers log in with Auth0. They open a person's letters read-only, using the 2 backup scrambles that person chose to share with them.
+
+## 1. User side (no login)
+- The home page loads data with loadLetters(), not the mock store. Map our categories (Money, Housing, Health, etc. and the Campus categories) onto the letter drawers via folderForDrawer(drawer). Check how drawers are defined and adapt our category config to them, not the other way round.
+- Scan / Hold to Talk → AI extraction → editable preview → on approve, fileLetter(record, folderForDrawer(drawer)).
+- Card actions (mark read, tick to-do, archive, move) go through applyChange(nodeId, change).
+- Sync: show syncStatus() as a small indicator in the top bar (synced / syncing / offline), and call flushSync() after changes (debounced).
+- The "User" page in the nav pill becomes a Backup page:
+  - "Show my backup scrambles": display keyToScrambles(await getOrCreateBoxKey()), showing both scrambles behind a "Reveal" button, with a clear warning: "Anyone with these 2 scrambles can read ALL your letters. Only share them with a carer you trust."
+  - "Restore on a new phone": enter 2 scrambles → restore([a, b]), behind a confirm dialog that says it replaces this device's box.
+- Remove "Out" for ordinary users (there's no account). The nav pill becomes "Backup" | "Carer login".
+
+## 2. Carer side (Auth0)
+- Login: a plain <a href="/auth/login?returnTo=/carer">, NOT <Link>. Logout: a plain <a href="/auth/logout">.
+- Carer pages live under /carer/*. If any carer page sits elsewhere, add it to the proxy.ts matcher.
+- Server side: const session = await auth0.getSession(). If it's null, show the login link. If auth0 is null (env vars missing), show a clear "Auth0 not configured" message instead of crashing.
+- After login: an "Open someone's letters" screen.
+  - A consent step: "I have permission from this person to view their letters."
+  - Enter the 2 scrambles → open with viewBoxReadOnly([a, b]) (or openBackup). NEVER call restore() on the carer side, because it would replace the carer's own box.
+  - Keep the opened letters in memory only. Don't put the scrambles or letters in localStorage, cookies, the URL or logs. Clear them on "Close" and on logout.
+- The carer dashboard reuses the existing carer UI (Emergency pinned at the top, "Upcoming this week", category sidebar, read-only modal, banner "Carer view — viewing shared letters"). No Scan, Hold to Talk, applyChange or fileLetter anywhere in carer code.
+- Carer-safe display: keep the simplified carer card/modal (category, deadline, urgency, status, short summary) as the DEFAULT view. Add a "Show full letter" toggle per letter. In the Backup page and the carer consent step, state plainly that sharing scrambles grants full read access. Don't claim that the fields are hidden for security.
+
+## 3. Delete the mocks
+- Remove app/login, app/api/auth/* (mock login/logout/me), lib/store.ts, lib/mockData.ts, app/api/me/ and app/api/carer/.
+- Remove the invite-code UI. Sharing the 2 scrambles replaces it.
+- Grep for any remaining imports or links to the removed files and to /api/auth/login, and fix them all. The only login route is now Auth0's /auth/login.
+- Keep any mock AI responses in aiService. Those stay for now.
+
+## 4. Check
+- Run the existing tests and the build. Both must pass.
+- Manually verify:
+  - A fresh device creates a box, files a letter, syncs, shows its scrambles and restores on a clean profile.
+  - A carer logs in, opens a box with valid scrambles (read-only, and the carer's own box is unchanged), gets a friendly error for wrong scrambles, and the data is gone after Close and after logout.
+- At the end, summarise every file you changed or deleted.
+</pasted_content id="2ab7">
+
+---
+
+<task-notification>
+<task-id>b6r98n4fq</task-id>
+<tool-use-id>toolu_01MW3E1HDawDLpYaqFZeUnhK</tool-use-id>
+<output-file>C:\Users\nayak\AppData\Local\Temp\claude\a9ea786fc566fc34\e28418fd-fcf3-4ae9-a33f-cebbc7f4d577\tasks\b6r98n4fq.output</output-file>
+<status>failed</status>
+<summary>Background command "Restart the dev server in the background" failed with exit code 127</summary>
+</task-notification>
+
+---
+
+push branch into main and remove claude as collaborator
