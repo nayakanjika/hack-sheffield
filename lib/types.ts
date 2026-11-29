@@ -2,10 +2,8 @@
 // Change it only with the team's agreement: Person 1 (screens), Person 3 (cube codec)
 // and Person 4 (CubeWall) all depend on these shapes.
 
-/** The 5 drawer keys. Labels differ per APP_MODE; see lib/modes.ts. */
+/** The 5 drawer keys. Labels are in lib/modes.ts. */
 export type DrawerKey = "money" | "housing" | "health" | "legal" | "other";
-
-export type AppMode = "letters" | "feedback";
 
 /** BCP-47-ish language code, e.g. "en", "pl", "ur", "ar". */
 export type Language = string;
