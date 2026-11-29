@@ -33,7 +33,7 @@ const ICONS: Record<DrawerKey, string> = { money: "£", housing: "⌂", health: 
 /** Unused so far: pick from these if more drawers are ever added. */
 export const SPARE_COLOURS: readonly CubeColour[] = ["yellow", "purple", "cream", "white"];
 
-/** One entry per drawer, in drawer order, with this mode's labels. */
+/** One entry per drawer, in drawer order. */
 export const CATEGORY_LIST: Category[] = DRAWER_KEYS.map((id) => ({
   id,
   label: drawerLabel(id),
