@@ -18,7 +18,7 @@ const WARNING = "Anyone with these 2 scrambles can read ALL your letters. Only s
 
 export default function BackupPage() {
   return (
-    <HomeShell>
+    <HomeShell section="Backup">
       <Suspense fallback={<p className={styles.muted}>Loading…</p>}>
         <Backup />
       </Suspense>

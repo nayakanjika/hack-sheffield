@@ -305,6 +305,7 @@ export default function WarehousePage() {
         onChangeDone={onChangeDone}
         highlightId={selectedId}
         onOpen={setSelectedId}
+        backLink={{ href: "/home", label: "Letters" }}
       />
 
       <div

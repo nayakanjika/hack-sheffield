@@ -8,14 +8,56 @@ import { AccessibilityIcon } from "./icons";
 import { styles } from "./styles";
 import SyncIndicator from "./SyncIndicator";
 
+export type TopBarMode = "user" | "carer" | "carerDemo" | "guest";
+
 interface Props {
-  /** "user": the person whose letters live on this device (no account). "carer": Auth0 under /carer. */
-  mode?: "user" | "carer";
-  /** Carer mode only: whether there's an Auth0 session (shows "Out"). */
+  /**
+   * "user": the person whose letters live on this device. "carer": Auth0 under /carer.
+   * "carerDemo": the demo carer (no Auth0, example letters). "guest": the login page.
+   */
+  mode?: TopBarMode;
+  /** Shown after "Cubicle", like the warehouse's "Warehouse". */
+  section?: string;
+  /** Carer mode only: whether there's an Auth0 session (shows "Log out"). */
   carerLoggedIn?: boolean;
 }
 
-export default function TopBar({ mode = "user", carerLoggedIn = false }: Props) {
+interface NavItem {
+  href: string;
+  label: string;
+  /** Plain <a> (full page load): needed for Auth0 routes and /carer. */
+  plain?: boolean;
+  current?: (path: string) => boolean;
+}
+
+function navFor(mode: TopBarMode, carerLoggedIn: boolean): NavItem[] {
+  switch (mode) {
+    case "user":
+      return [
+        { href: "/home", label: "Letters", current: (p) => p === "/home" },
+        { href: "/backup", label: "Backup", current: (p) => p === "/backup" },
+        { href: "/warehouse", label: "Warehouse", current: (p) => p === "/warehouse" },
+        // No account: "Log out" just leaves for the login page. The letters stay on this device.
+        { href: "/login", label: "Log out" },
+      ];
+    case "carer":
+      return [
+        { href: "/carer", label: "Carer", plain: true, current: (p) => p === "/carer" },
+        // Auth0's logout. The full page load also drops any letters held in memory.
+        ...(carerLoggedIn ? [{ href: "/auth/logout", label: "Log out", plain: true }] : []),
+      ];
+    case "carerDemo":
+      return [
+        { href: "/carer/demo", label: "Carer (demo)", current: (p) => p === "/carer/demo" },
+        { href: "/login", label: "Log out", plain: true },
+      ];
+    default:
+      return [];
+  }
+}
+
+/** The dark bar along the top, matching the warehouse header. */
+export default function TopBar({ mode = "user", section, carerLoggedIn = false }: Props) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -43,9 +85,43 @@ export default function TopBar({ mode = "user", carerLoggedIn = false }: Props) 
     };
   }, [open]);
 
+  const nav = navFor(mode, carerLoggedIn);
+
   return (
     <header className={styles.topBar}>
-      <div className={styles.topLeft}>
+      <div className={styles.brand}>
+        <span className={styles.logo} aria-hidden="true">
+          <span />
+          <span />
+          <span />
+          <span />
+        </span>
+        <span className={styles.brandName}>Cubicle</span>
+        {section && <span className={styles.brandSection}>{section}</span>}
+      </div>
+
+      {nav.length > 0 && (
+        <nav aria-label={mode === "user" ? "Main" : "Carer"} className={styles.barNavWrap}>
+          <div className={styles.nav}>
+            {nav.map((item) => {
+              const current = item.current?.(pathname) ? "page" : undefined;
+              return item.plain ? (
+                <a key={item.href} href={item.href} className={styles.navLink} aria-current={current}>
+                  {item.label}
+                </a>
+              ) : (
+                <Link key={item.href} href={item.href} className={styles.navLink} aria-current={current}>
+                  {item.label}
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
+      )}
+
+      <div className={styles.barRight}>
+        {/* The device's own box only: the carer side never touches it. */}
+        {mode === "user" && <SyncIndicator />}
         <div ref={wrapRef} className={styles.settingsWrap}>
           <button
             ref={buttonRef}
@@ -60,37 +136,7 @@ export default function TopBar({ mode = "user", carerLoggedIn = false }: Props) 
           </button>
           {open && <AccessibilityPanel id={panelId} headingId={headingId} />}
         </div>
-        {/* The device's own box only: the carer side never touches it. */}
-        {mode === "user" && <SyncIndicator />}
       </div>
-
-      <nav aria-label={mode === "carer" ? "Carer" : "Main"}>
-        <div className={styles.nav}>
-          {mode === "user" ? (
-            <>
-              <Link href="/backup" className={styles.navLink} aria-current={pathname === "/backup" ? "page" : undefined}>
-                Backup
-              </Link>
-              {/* Plain <a>: /carer runs through the Auth0 proxy, so it must be a full page load. */}
-              <a href="/carer" className={styles.navLink}>
-                Carer login
-              </a>
-            </>
-          ) : (
-            <>
-              <a href="/carer" className={styles.navLink} aria-current={pathname.startsWith("/carer") ? "page" : undefined}>
-                Carer
-              </a>
-              {carerLoggedIn && (
-                // Plain <a> to Auth0's logout. The full page load also drops any letters held in memory.
-                <a href="/auth/logout" className={styles.navLink} aria-label="Log out">
-                  Out
-                </a>
-              )}
-            </>
-          )}
-        </div>
-      </nav>
     </header>
   );
 }

@@ -1,14 +1,14 @@
 // Home-screen categories ARE the letter drawers (lib/types.ts DrawerKey, labels in lib/modes.ts).
-// We adapt to the drawers, not the other way round: labels come from drawerLabel(), so the Campus
-// ("feedback") mode gets its own names automatically. Colour and icon are per drawer key.
+// We adapt to the drawers, not the other way round: labels come from drawerLabel(). Colour and
+// icon are per drawer key.
 //
-// Colours are the Megaminx palette with red and pink left out: red is reserved for emergencies,
-// orange for "due soon". Text colours (WCAG AA) are set in components/home/home.css.
+// Colours are the warehouse's section colours (components/wall/theme.ts frames), so a drawer looks
+// the same on every screen. Red stays reserved for emergencies, orange for "due soon".
 
-import { DRAWER_KEYS, drawerLabel, getMode } from "./modes";
+import { DRAWER_KEYS, drawerLabel } from "./modes";
 import type { DrawerKey } from "./types";
 
-export type CubeColour = "green" | "blue" | "lightBlue" | "lime" | "yellow" | "grey" | "purple" | "cream" | "white";
+export type CubeColour = "teal" | "rose" | "purple" | "amber" | "blue" | "olive";
 
 export type CategoryKey = DrawerKey;
 
@@ -20,29 +20,26 @@ export interface Category {
   icon: string;
 }
 
+/** Same order as the warehouse frames: folder 0 teal, 1 rose, 2 purple, 3 amber, 4 blue. */
 const COLOURS: Record<DrawerKey, CubeColour> = {
-  money: "green",
-  housing: "blue",
-  health: "lightBlue",
-  legal: "grey",
-  other: "lime",
+  money: "teal",
+  housing: "rose",
+  health: "purple",
+  legal: "amber",
+  other: "blue",
 };
 
-const ICONS: Record<"letters" | "feedback", Record<DrawerKey, string>> = {
-  letters: { money: "£", housing: "⌂", health: "✚", legal: "§", other: "●" },
-  // Campus mode: Feedback, Assignment brief, Exam info, Deadlines, Other.
-  feedback: { money: "✎", housing: "☰", health: "✓", legal: "◷", other: "●" },
-};
+const ICONS: Record<DrawerKey, string> = { money: "£", housing: "⌂", health: "✚", legal: "§", other: "●" };
 
 /** Unused so far: pick from these if more drawers are ever added. */
-export const SPARE_COLOURS: readonly CubeColour[] = ["yellow", "purple", "cream", "white"];
+export const SPARE_COLOURS: readonly CubeColour[] = ["olive"];
 
-/** One entry per drawer, in drawer order, with this mode's labels. */
+/** One entry per drawer, in drawer order. */
 export const CATEGORY_LIST: Category[] = DRAWER_KEYS.map((id) => ({
   id,
   label: drawerLabel(id),
   colour: COLOURS[id],
-  icon: ICONS[getMode()][id],
+  icon: ICONS[id],
 }));
 
 /** Look up a category by drawer key. */

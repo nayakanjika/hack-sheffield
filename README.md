@@ -40,7 +40,6 @@ CUBICLE hands your documents back to you. It replaces paper clutter, lost letter
 - **Off The Grid**: Main theme
 - **OpenAI Student Collective: AI for Everyday Access**: Removing a real barrier people face every day
 - **SWICS Most Inclusive Hack**: Accessible design built for diverse users
-- **Reply: AI on Campus**
 - **MLH**: Best Use of Gemini, ElevenLabs, Mastra, Auth0, Vultr, Solana, Entire
 
 ## Team

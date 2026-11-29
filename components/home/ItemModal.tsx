@@ -51,7 +51,7 @@ export default function ItemModal({ item, onClose, onChange }: Props) {
         onClose();
       }}
       labelledBy={titleId}
-      colour={item ? CATEGORIES[item.category].colour : "white"}
+      colour={item ? CATEGORIES[item.category].colour : "blue"}
       emergency={item ? isEmergency(item) : false}
     >
       {item && (

@@ -187,7 +187,7 @@ function Home() {
 
 export default function HomePage() {
   return (
-    <HomeShell>
+    <HomeShell section="Letters">
       <h1 className="visually-hidden">Your letters</h1>
       <Suspense fallback={<p className={styles.muted}>Loading your letters…</p>}>
         <Home />
