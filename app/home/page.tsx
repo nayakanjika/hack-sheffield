@@ -12,24 +12,25 @@ import ItemModal from "@/components/home/ItemModal";
 import { styles } from "@/components/home/styles";
 import { useSession } from "@/components/home/useSession";
 import { parseCategory } from "@/lib/categories";
-import { countByCategory, filterItems, getItems, NotLoggedInError, type Item } from "@/lib/items";
+import { ask, transcribe } from "@/lib/api";
+import { countByCategory, filterItems, getItems, lettersForAsk, NotLoggedInError, type Item } from "@/lib/items";
+import { scanForApproval } from "@/lib/scanFlow";
+import { getSettings } from "@/lib/settings";
 
-// TODO: send the scanned image or document to the scan pipeline (e.g. POST /api/scan).
-function onScan(file: File) {
-  console.log("[home] onScan", { name: file.name, type: file.type, size: file.size });
-}
-
-// TODO: send the recording to speech-to-text (e.g. POST /api/transcribe) and act on it.
-function onVoice(blob: Blob) {
-  console.log("[home] onVoice", { type: blob.type, size: blob.size });
-}
+/** What the Scan / Voice buttons are doing, shown as text (never just a spinner). */
+type Status = { text: string; tone: "info" | "error" } | null;
 
 /** Sidebar + header + grid. Reads ?category=… so it needs the Suspense boundary below. */
 function LetterBrowser() {
   const router = useRouter();
-  const filter = parseCategory(useSearchParams().get("category"));
+  const params = useSearchParams();
+  const filter = parseCategory(params.get("category"));
+  const itemParam = params.get("item"); // set after approving a letter, or by voice search
   const [items, setItems] = useState<Item[] | null>(null);
-  const [selected, setSelected] = useState<Item | null>(null);
+  const [picked, setPicked] = useState<Item | null>(null);
+  // Derived (no setState in an effect): the card the user opened, else the one named in ?item=.
+  const selected = picked ?? (itemParam ? (items?.find((i) => i.id === itemParam) ?? null) : null);
+  const setSelected = setPicked;
   const [loadError, setLoadError] = useState(false);
   const openerRef = useRef<HTMLButtonElement | null>(null);
 
@@ -62,6 +63,11 @@ function LetterBrowser() {
 
   function close() {
     setSelected(null);
+    if (itemParam) {
+      const next = new URLSearchParams(params);
+      next.delete("item");
+      router.replace(next.size ? `/home?${next}` : "/home");
+    }
     // Back to the card that opened it, once the modal has closed.
     requestAnimationFrame(() => openerRef.current?.focus());
   }
@@ -97,13 +103,66 @@ function LetterBrowser() {
 export default function HomePage() {
   // Users only: no session goes to /login, a carer goes to /carer-view. The API checks again.
   const session = useSession("user");
+  const router = useRouter();
+  const [status, setStatus] = useState<Status>(null);
   const loading = <p className={styles.muted}>Loading your letters…</p>;
+
+  /** Scan button: read the letter, then the approve screen (which comes back here with it open). */
+  async function onScan(file: File) {
+    setStatus({ text: "Reading your letter… this takes a few seconds.", tone: "info" });
+    try {
+      const outcome = await scanForApproval(file, "/home");
+      if (outcome === "queued") {
+        setStatus({ text: "No signal. We'll read this letter when you're back online.", tone: "info" });
+      } else {
+        router.push("/approve");
+      }
+    } catch (error) {
+      console.error("[home] scan failed", error);
+      setStatus({ text: "Sorry, we couldn't read that photo. Please try again in good light.", tone: "error" });
+    }
+  }
+
+  /** Mic button: speech -> text -> find the matching letter -> open it. */
+  async function onVoice(blob: Blob) {
+    if (!navigator.onLine) {
+      setStatus({ text: "Voice search needs a signal. Your letters are still here below.", tone: "info" });
+      return;
+    }
+    setStatus({ text: "Listening to your question…", tone: "info" });
+    try {
+      const { text } = await transcribe(blob);
+      if (!text.trim()) {
+        setStatus({ text: "Sorry, we didn't catch that. Hold the button and try again.", tone: "error" });
+        return;
+      }
+      setStatus({ text: `You asked: “${text}”. Looking through your letters…`, tone: "info" });
+      const letters = await lettersForAsk();
+      if (!letters.length) {
+        setStatus({ text: "You don't have any letters saved yet.", tone: "info" });
+        return;
+      }
+      const res = await ask({ question: text, letters, language: getSettings().language });
+      setStatus({ text: res.answer, tone: "info" });
+      if (res.letterId) router.replace(`/home?item=${encodeURIComponent(res.letterId)}`);
+    } catch (error) {
+      console.error("[home] voice search failed", error);
+      setStatus({ text: "Sorry, voice search didn't work. Please try again.", tone: "error" });
+    }
+  }
   return (
     <HomeShell>
       <h1 className="visually-hidden">Home</h1>
       {session ? (
         <>
           <ActionButtons onScan={onScan} onVoice={onVoice} />
+          <p
+            role={status?.tone === "error" ? "alert" : "status"}
+            aria-live="polite"
+            className={status?.tone === "error" ? styles.alert : styles.muted}
+          >
+            {status?.text}
+          </p>
           <Suspense fallback={loading}>
             <LetterBrowser />
           </Suspense>

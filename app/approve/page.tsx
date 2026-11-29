@@ -7,6 +7,7 @@ import { approveLetter, type ApproveEdits } from "@/lib/api";
 import { dateInWords, readableLetterType } from "@/lib/format";
 import { fileLetter, folderForDrawer } from "@/lib/letters";
 import { drawers } from "@/lib/modes";
+import { safeReturnTo } from "@/lib/scanFlow";
 import {
   clearPending,
   parsePending,
@@ -98,7 +99,8 @@ function ApproveForm({ pending, fromReady }: { pending: Pending; fromReady: bool
 
       await fileLetter(result.record, await folderForDrawer(result.record.drawer));
       finish();
-      router.push(`/letter?id=${result.record.id}`);
+      const back = safeReturnTo(pending.returnTo);
+      router.push(back ? `${back}?item=${result.record.id}` : `/letter?id=${result.record.id}`);
     } catch (error) {
       console.error(error);
       setFailed(true);
@@ -116,7 +118,7 @@ function ApproveForm({ pending, fromReady }: { pending: Pending; fromReady: bool
       console.error(error);
     }
     finish();
-    router.push("/scan?cancelled=1");
+    router.push(safeReturnTo(pending.returnTo) ?? "/scan?cancelled=1");
   }
 
   return (

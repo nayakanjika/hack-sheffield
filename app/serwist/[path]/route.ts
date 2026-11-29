@@ -4,7 +4,8 @@ import { createSerwistRoute } from "@serwist/turbopack";
 export const { dynamic, dynamicParams, revalidate, generateStaticParams, GET } = createSerwistRoute({
   swSrc: "app/sw.ts",
   useNativeEsbuild: true,
-  additionalPrecacheEntries: ["/", "/scan", "/approve", "/settings", "/letter", "/backup"].map((url) => ({
+  // "/" forwards to "/home", so the new home screen (and its login) must be cached too.
+  additionalPrecacheEntries: ["/", "/home", "/login", "/scan", "/approve", "/settings", "/letter", "/backup", "/demo"].map((url) => ({
     url,
     revision: crypto.randomUUID(),
   })),

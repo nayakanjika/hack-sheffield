@@ -7,6 +7,8 @@ export const PENDING_KEY = "cubicle.pending";
 export interface Pending {
   runId: string;
   proposal: Proposal;
+  /** Where the approve screen goes afterwards (e.g. "/home"). Same-site paths only. */
+  returnTo?: string;
 }
 
 export function savePending(pending: Pending): void {

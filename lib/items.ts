@@ -1,7 +1,12 @@
-// Home screen data and helpers. Items live on the server (lib/store.ts); the browser reads and
-// changes them through /api/me/items. Swap the mock store for a real database without touching this.
+// Home screen data and helpers. Items are the user's REAL letters: the encrypted cube database on
+// this device (lib/letters, synced to Solana), mapped to the Item shape in lib/itemAdapter.ts.
+// The cube code is browser-only, so it's loaded lazily inside getItems/updateItem: server code
+// that imports helpers or types from this file never pulls it in.
 
 import type { CategoryFilter, CategoryKey } from "./categories";
+import { filedLetters, letterToItem, toAskLetter, type FiledLetter, type ItemPrefs } from "./itemAdapter";
+import { getMode } from "./modes";
+import type { AskLetter } from "./types";
 
 // Categories live in lib/categories.ts; re-exported so existing imports keep working.
 export { CATEGORIES, type Category, type CategoryKey } from "./categories";
@@ -30,22 +35,69 @@ export type ItemPatch = Partial<Pick<Item, "status" | "sharedWithCarer" | "carer
 
 export class NotLoggedInError extends Error {}
 
-/** The signed-in user's items. Throws NotLoggedInError on 401/403, so the page can send them to /login. */
-export async function getItems(): Promise<Item[]> {
-  const res = await fetch("/api/me/items", { cache: "no-store" });
-  if (res.status === 401 || res.status === 403) throw new NotLoggedInError();
-  if (!res.ok) throw new Error(`Couldn't load items (${res.status})`);
-  return ((await res.json()) as { items: Item[] }).items;
+// ---- device-only settings per letter (see ItemPrefs) ----
+const PREFS_KEY = "cubicle.itemPrefs";
+
+function readPrefs(): Record<string, ItemPrefs> {
+  try {
+    return JSON.parse(localStorage.getItem(PREFS_KEY) ?? "{}") as Record<string, ItemPrefs>;
+  } catch {
+    return {};
+  }
 }
 
+function writePrefs(id: string, prefs: ItemPrefs): void {
+  try {
+    localStorage.setItem(PREFS_KEY, JSON.stringify({ ...readPrefs(), [id]: prefs }));
+  } catch {
+    // Private mode / storage blocked: the change just won't survive a reload.
+  }
+}
+
+async function loadFiled(): Promise<FiledLetter[]> {
+  const { loadTree } = await import("./letters");
+  return filedLetters(await loadTree(), getMode());
+}
+
+/** The user's letters as home-screen items. (NotLoggedInError is kept for older callers; never thrown.) */
+export async function getItems(): Promise<Item[]> {
+  const prefs = readPrefs();
+  return (await loadFiled()).map((l) => letterToItem(l, prefs[l.record.id], getMode()));
+}
+
+/**
+ * Save a change. "Done"/"to do" ticks or unticks the letter's real to-dos (synced with the cube
+ * database); letters without to-dos, and the carer-sharing settings, are kept on this device.
+ */
 export async function updateItem(id: string, patch: ItemPatch): Promise<Item> {
-  const res = await fetch(`/api/me/items/${encodeURIComponent(id)}`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(patch),
-  });
-  if (!res.ok) throw new Error(`Couldn't save (${res.status})`);
-  return ((await res.json()) as { item: Item }).item;
+  const letter = (await loadFiled()).find((l) => l.record.id === id);
+  if (!letter) throw new Error("That letter isn't here any more");
+  const prefs: ItemPrefs = { ...readPrefs()[id] };
+
+  if (patch.status) {
+    const done = patch.status === "done";
+    if (letter.record.todos.length) {
+      const { applyChange } = await import("./letters");
+      const ticked = letter.node.status?.todosDone ?? [];
+      for (let index = 0; index < letter.record.todos.length; index++) {
+        if (Boolean(ticked[index]) !== done) await applyChange(letter.node.id, { type: "todo", index, done });
+      }
+    } else {
+      prefs.done = done;
+    }
+  }
+  if (patch.sharedWithCarer !== undefined) prefs.sharedWithCarer = patch.sharedWithCarer;
+  if (patch.carerSummary !== undefined) prefs.carerSummary = patch.carerSummary;
+  writePrefs(id, prefs);
+
+  const fresh = (await loadFiled()).find((l) => l.record.id === id);
+  if (!fresh) throw new Error("That letter isn't here any more");
+  return letterToItem(fresh, prefs, getMode());
+}
+
+/** The letters in the shape /api/ask expects, for voice search. */
+export async function lettersForAsk(): Promise<AskLetter[]> {
+  return (await loadFiled()).map((l) => toAskLetter(l.record));
 }
 
 /** Whole days from today to the deadline (negative = overdue), or null if it isn't a valid date. */
@@ -112,7 +164,11 @@ export function filterItems<T extends Filterable>(
 ): T[] {
   return items
     .filter((item) => (filter === "all" ? true : filter === "emergency" ? emergency(item) : item.category === filter))
-    .sort((x, y) => Number(emergency(y)) - Number(emergency(x)) || x.deadline.localeCompare(y.deadline));
+    .sort(
+      (x, y) =>
+        Number(emergency(y)) - Number(emergency(x)) ||
+        (x.deadline || "9999-12-31").localeCompare(y.deadline || "9999-12-31"), // no deadline: last
+    );
 }
 
 /** How many items each filter would show, for the sidebar counts. */
