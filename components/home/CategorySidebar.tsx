@@ -9,7 +9,7 @@ import { styles } from "./styles";
 interface Props {
   filter: CategoryFilter;
   counts: Partial<Record<CategoryFilter, number>>;
-  /** Page the links point at: "/home" for the user, "/carer-view" for a carer. */
+  /** Page the links point at: "/home" for the user, "/carer" for a carer. */
   basePath?: string;
 }
 
@@ -35,10 +35,10 @@ function hrefFor(basePath: string, id: CategoryFilter) {
 function AllSticker() {
   return (
     <span className={`${styles.sticker} ${styles.stickerAll}`} aria-hidden="true">
-      <span className={styles.green} />
-      <span className={styles.blue} />
-      <span className={styles.yellow} />
-      <span className={styles.lightBlue} />
+      <span className={styles.teal} />
+      <span className={styles.rose} />
+      <span className={styles.purple} />
+      <span className={styles.amber} />
     </span>
   );
 }

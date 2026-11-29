@@ -48,35 +48,54 @@
   --colour-on-focus: #ffffff;
 }
 
-/* Home screen colours, each defined once. Colour always means a category or urgency, never decoration.
-   Text on each (WCAG AA, 4.5:1 or better) is noted beside it. */
+/* Home screen colours, each defined once, matched to the warehouse (components/wall/theme.ts).
+   Colour means a drawer or urgency, never decoration. Contrast notes are beside each. */
 :root {
   /* Urgency: reserved. Red is ONLY for emergencies (urgent or overdue) and errors. */
-  --urgent-red: #d62828; /* white text 5.0:1 */
-  --warning-orange: #ff8c00; /* only "deadline soon" (within 3 days); dark text 7.5:1 */
+  --urgent-red: #d62828; /* fills and borders; white text 5.0:1 */
+  --urgent-text: #a61e1e; /* red text: 5.0:1 on the page, 7.0:1 on white */
+  --warning-orange: #ff8c00; /* only "deadline soon" (within 3 days); dark text 7.6:1 */
 
-  /* Category colours: Megaminx palette, with red and pink left out. */
-  --mx-green: #009e60; /* dark text 5.0:1 (white is only 3.5:1) */
-  --mx-blue: #0051ba; /* white text 7.3:1 */
-  --mx-light-blue: #5bc0eb; /* dark text 8.4:1 */
-  --mx-lime: #7ac943; /* dark text 8.5:1 */
-  --mx-yellow: #ffd500; /* dark text 12.6:1 */
-  --mx-grey: #8a8d91; /* dark text 5.2:1 (white is only 3.3:1) */
-  --mx-purple: #6a3fa0; /* white text 7.4:1; also the UI accent */
-  --mx-cream: #f5e6b8; /* dark text 14.0:1 */
-  --mx-white: #ffffff; /* dark text 17.4:1, always with a dark border */
+  /* Drawer colours: the warehouse's section frames, so a drawer looks the same everywhere.
+     Used for strips, squares and chip stripes. Never as a background behind text: teal and blue
+     reach AA with neither white nor dark text. */
+  --drawer-money: #3f8f7a; /* teal */
+  --drawer-housing: #b5566e; /* rose */
+  --drawer-health: #6a62b0; /* purple */
+  --drawer-legal: #c08a2e; /* amber */
+  --drawer-other: #4c7fb0; /* blue */
+  --drawer-spare: #7a8f3f; /* olive, for a 6th drawer */
 
-  /* Neutrals */
-  --ink: #1a1a1a; /* text, borders, neutral buttons */
-  --ink-hover: #3f3f46; /* white text 10.4:1 */
+  /* Neutrals (warehouse) */
+  --ink: #2b2a27; /* text and dark buttons; 9.7:1 on the page */
+  --ink-hover: #44423d; /* white text 9.9:1 */
   --on-ink: #ffffff;
-  --paper: #ffffff;
-  --page-grey: #f4f4f5;
-  --hover-grey: #e4e4e7;
-  --muted-ink: #52525b; /* 7.7:1 on white, 7.1:1 on the page grey */
-  --scrim: rgb(26 26 26 / 0.6);
-  --shadow: rgb(0 0 0 / 0.18);
-  --ui-accent: var(--mx-purple); /* nav, recording, selected controls, focus on the home screen */
+  --paper: #ffffff; /* cards */
+  --page-grey: #d9d4ca; /* page background */
+  --soft-grey: #efece6; /* insets on cards */
+  --hover-grey: #e7e3db;
+  --muted-ink: #5a564f; /* 7.3:1 on white, 4.9:1 on the page */
+  --line: #c9c4ba; /* card edges (decorative) */
+  --edge: #8a857c; /* inputs and outline buttons: 3.7:1 on white */
+  --scrim: rgb(43 42 39 / 0.6);
+  --shadow: rgb(0 0 0 / 0.15);
+  --ui-accent: #d4a72c; /* gold: selected controls, recording, main call to action */
+  --on-accent: #2b2a27; /* dark text on gold 6.4:1 (white is only 2.2:1) */
+
+  /* The dark bar along the top */
+  --bar-bg: #2b2a27;
+  --bar-text: #ede9e1;
+  --bar-muted: #a9a49a;
+  --bar-border: #4a4844;
+  --chip-ok-bg: #3e5235; /* "Synced" chip */
+  --chip-ok-text: #dce8d0;
+  --chip-wait-bg: #6b5420; /* "waiting" chip */
+  --chip-wait-text: #f5e6c4;
+  /* The 2x2 logo: the warehouse's sticker colours (decorative) */
+  --logo-1: #2e8b6a;
+  --logo-2: #c7443f;
+  --logo-3: #2a5d94;
+  --logo-4: #e8b84a;
 
   /* High contrast mode */
   --hc-bg: #000000;
@@ -85,8 +104,9 @@
   --hc-scrim: rgb(0 0 0 / 0.85);
 
   /* Shapes */
-  --sticker-radius: 0.75rem;
-  --gap-width: 2px;
+  --sticker-radius: 0.5rem; /* cards, like the warehouse's 8px */
+  --gap-width: 1px;
+  --card-shadow: 0 2px 8px var(--shadow);
 }
 
 html[data-high-contrast="true"] {

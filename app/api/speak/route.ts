@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
-import { elevenlabs, isoLanguage, TTS_MODEL, voiceId } from "@/lib/server/elevenlabs";
+import { elevenlabs, isoLanguage, SpeechNotConfiguredError, TTS_MODEL, voiceId } from "@/lib/server/elevenlabs";
 import type { ApiError, SpeakRequest } from "@/lib/types";
 
 const MAX_CHARS = 2500;
@@ -32,11 +32,14 @@ export async function POST(req: Request) {
   const language = isoLanguage(body?.language);
 
   let voice: string;
+  let client: ReturnType<typeof elevenlabs>;
   try {
+    client = elevenlabs();
     voice = voiceId();
   } catch (err) {
-    console.error("[speak]", err);
-    return NextResponse.json<ApiError>({ error: "Speech is not configured" }, { status: 500 });
+    if (!(err instanceof SpeechNotConfiguredError)) throw err;
+    console.warn("[speak]", err.message);
+    return NextResponse.json<ApiError>({ error: "Speech isn't set up on this server" }, { status: 503 });
   }
 
   const key = createHash("sha256").update(`${TTS_MODEL}\n${voice}\n${language ?? ""}\n${text}`).digest("hex");
@@ -46,7 +49,7 @@ export async function POST(req: Request) {
   if (cached) return audioResponse(cached, key, true);
 
   try {
-    const stream = await elevenlabs.textToSpeech.convert(voice, {
+    const stream = await client.textToSpeech.convert(voice, {
       text,
       modelId: TTS_MODEL,
       outputFormat: "mp3_44100_64", // small files, fine for speech, cheap to cache offline

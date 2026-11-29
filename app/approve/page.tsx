@@ -6,6 +6,7 @@ import { useState, useSyncExternalStore } from "react";
 import { approveLetter, type ApproveEdits } from "@/lib/api";
 import { dateInWords, readableLetterType } from "@/lib/format";
 import { fileLetter, folderForDrawer } from "@/lib/letters";
+import { scheduleSync } from "@/lib/syncScheduler";
 import { drawers } from "@/lib/modes";
 import {
   clearPending,
@@ -50,7 +51,7 @@ export default function ApprovePage() {
         <h1>Check your letter</h1>
         <p>There&apos;s no letter waiting to be checked.</p>
         <p>
-          <Link href="/scan">Scan a letter</Link>
+          <Link href="/home">Back to your letters</Link>
         </p>
       </main>
     );
@@ -97,8 +98,9 @@ function ApproveForm({ pending, fromReady }: { pending: Pending; fromReady: bool
       if (!("record" in result)) throw new Error("Letter was not approved");
 
       await fileLetter(result.record, await folderForDrawer(result.record.drawer));
+      scheduleSync(); // back it up to Solana once things go quiet
       finish();
-      router.push(`/letter?id=${result.record.id}`);
+      router.push(`/home?open=${result.record.id}`);
     } catch (error) {
       console.error(error);
       setFailed(true);
@@ -116,7 +118,7 @@ function ApproveForm({ pending, fromReady }: { pending: Pending; fromReady: bool
       console.error(error);
     }
     finish();
-    router.push("/scan?cancelled=1");
+    router.push("/home");
   }
 
   return (

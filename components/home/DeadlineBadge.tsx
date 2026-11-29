@@ -4,7 +4,7 @@ import { styles } from "./styles";
 type Level = "emergency" | "soon" | "later";
 
 interface Props {
-  deadline: string;
+  deadline: string | null;
   level: Level;
   done?: boolean;
 }
@@ -31,7 +31,7 @@ export function DeadlineBox({ deadline, level, done = false }: Props) {
   const label = done ? "Done" : urgencyLabel(deadline);
   return (
     <p className={`${styles.deadlineBox} ${level === "later" ? styles.plain : styles[level]}`}>
-      <time dateTime={deadline}>{formatDeadline(deadline, "long")}</time>
+      {deadline ? <time dateTime={deadline}>{formatDeadline(deadline, "long")}</time> : <span>No deadline</span>}
       {label && <span>· {label}</span>}
     </p>
   );
