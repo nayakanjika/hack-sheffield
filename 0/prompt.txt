@@ -1,0 +1,9 @@
+run it so i can see
+
+---
+
+run
+
+---
+
+build error: Export getMode doesn't exist in target module
