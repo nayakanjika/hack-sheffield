@@ -14,7 +14,7 @@ export default function CarerPage() {
   return (
     <Suspense
       fallback={
-        <HomeShell mode="carer">
+        <HomeShell mode="carer" section="Carer view">
           <p className={styles.muted}>Checking your login…</p>
         </HomeShell>
       }
@@ -29,7 +29,7 @@ async function CarerGate() {
 
   if (!auth0Configured || !auth0) {
     return (
-      <HomeShell mode="carer">
+      <HomeShell mode="carer" section="Carer view">
         <section className={styles.loginPanel} aria-labelledby="carer-h">
           <h1 id="carer-h" className={styles.heading}>
             Carer access
@@ -39,7 +39,9 @@ async function CarerGate() {
             AUTH0_DOMAIN, AUTH0_CLIENT_ID, AUTH0_CLIENT_SECRET and AUTH0_SECRET settings are missing.
           </p>
           <p>
-            <a href="/home">Back to letters</a>
+            <a href="/carer/demo" className={styles.accentLink}>
+              Try the demo carer login
+            </a>
           </p>
         </section>
       </HomeShell>
@@ -49,7 +51,7 @@ async function CarerGate() {
   const session = await auth0.getSession();
   if (!session) {
     return (
-      <HomeShell mode="carer">
+      <HomeShell mode="carer" section="Carer view">
         <section className={styles.loginPanel} aria-labelledby="carer-h">
           <h1 id="carer-h" className={styles.heading}>
             Carer access
@@ -69,7 +71,7 @@ async function CarerGate() {
 
   const who = session.user.name ?? session.user.email ?? "carer";
   return (
-    <HomeShell mode="carer" carerLoggedIn>
+    <HomeShell mode="carer" section="Carer view" carerLoggedIn>
       <CarerArea who={who} />
     </HomeShell>
   );

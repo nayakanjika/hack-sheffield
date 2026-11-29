@@ -10,7 +10,7 @@ which drops CSS Module class names.
 /* ---------- Page ---------- */
 
 .ch-page {
-  --colour-focus: var(--ui-accent); /* purple focus ring here, so amber never reads as a warning */
+  --colour-focus: var(--ink); /* 9.7:1 on the page; the dark bar switches to gold */
   min-height: 100vh;
   background: var(--page-grey);
   color: var(--ink);
@@ -19,7 +19,7 @@ which drops CSS Module class names.
 .ch-inner {
   max-width: 80rem;
   margin: 0 auto;
-  padding: var(--space-m) var(--space-m) var(--space-xl);
+  padding: var(--space-l) var(--space-m) var(--space-xl);
   display: flex;
   flex-direction: column;
   gap: var(--space-l);
@@ -42,7 +42,7 @@ centred) from globals.css. */
 
 .ch-placeholder {
   padding: var(--space-l);
-  border: var(--gap-width) solid var(--ink);
+  border: var(--gap-width) solid var(--edge);
   border-radius: var(--sticker-radius);
   background: var(--paper);
   display: flex;
@@ -56,7 +56,7 @@ centred) from globals.css. */
 
 /* Error state: red is reserved for emergencies and errors. Words carry the meaning too. */
 .ch-error {
-  color: var(--urgent-red); /* 5.0:1 on white, 4.6:1 on the page grey */
+  color: var(--urgent-text); /* 5.0:1 on the page, 7.0:1 on white */ /* 5.0:1 on white, 4.6:1 on the page grey */
   font-weight: 700;
 }
 
@@ -69,14 +69,111 @@ centred) from globals.css. */
   color: var(--ink);
 }
 
-/* ---------- Top bar ---------- */
+/* ---------- Top bar: the warehouse's dark header ---------- */
 
 .ch-topBar {
+  --colour-focus: var(--ui-accent); /* gold ring on the dark bar */
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-s) var(--space-m);
+  min-height: 3rem;
+  padding: 0.375rem var(--space-m);
+  background: var(--bar-bg);
+  color: var(--bar-text);
+  font-size: var(--font-size-small);
+}
+
+.ch-brand {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-m);
+  gap: 0.75rem;
+}
+
+.ch-logo {
+  display: grid;
+  grid-template-columns: repeat(2, 7px);
+  gap: 2px;
+}
+
+.ch-logo > span {
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+}
+
+.ch-logo > span:nth-child(1) {
+  background: var(--logo-1);
+}
+
+.ch-logo > span:nth-child(2) {
+  background: var(--logo-2);
+}
+
+.ch-logo > span:nth-child(3) {
+  background: var(--logo-3);
+}
+
+.ch-logo > span:nth-child(4) {
+  background: var(--logo-4);
+}
+
+.ch-brandName {
+  font-weight: 600;
+  font-size: var(--font-size-body);
+}
+
+.ch-brandSection {
+  color: var(--bar-muted);
+  font-size: var(--font-size-body);
+}
+
+.ch-barNavWrap {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+}
+
+.ch-barRight {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  margin-left: auto;
+}
+
+/* Segmented nav, like the warehouse's User / Backend / Outsider switch. */
+.ch-nav {
+  display: flex;
   flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--bar-border);
+  border-radius: 6px;
+}
+
+.ch-navLink,
+.ch-navLink:hover {
+  min-height: var(--tap-target);
+  padding: 0 var(--space-m);
+  border-radius: 4px;
+  color: var(--bar-muted);
+  font-weight: 500;
+  text-decoration: none;
+  justify-content: center;
+}
+
+.ch-navLink:hover {
+  color: var(--bar-text);
+  background: var(--bar-border);
+}
+
+.ch-navLink[aria-current="page"],
+.ch-navLink[aria-current="page"]:hover {
+  background: var(--bar-text);
+  color: var(--bar-bg);
 }
 
 .ch-settingsWrap {
@@ -85,65 +182,30 @@ centred) from globals.css. */
 
 .ch-settingsButton,
 .ch-settingsButton:hover:not(:disabled) {
-  width: 3rem;
-  height: 3rem;
-  min-width: 3rem;
+  width: var(--tap-target);
+  height: var(--tap-target);
+  min-width: var(--tap-target);
   padding: 0;
   border-radius: 50%;
-  border: var(--gap-width) solid var(--ink);
-  background: var(--paper);
-  color: var(--ink);
+  border: 1px solid var(--bar-border);
+  background: transparent;
+  color: var(--bar-text);
 }
 
 .ch-settingsButton:hover:not(:disabled) {
-  background: var(--hover-grey);
+  background: var(--bar-border);
 }
 
 .ch-settingsButton[aria-expanded="true"],
 .ch-settingsButton[aria-expanded="true"]:hover:not(:disabled) {
   background: var(--ui-accent);
-  color: var(--on-ink);
+  border-color: var(--ui-accent);
+  color: var(--on-accent);
 }
 
 .ch-settingsButton svg {
-  width: 1.75rem;
-  height: 1.75rem;
-}
-
-.ch-nav {
-  display: flex;
-  gap: 0.25rem;
-  padding: 0.25rem;
-  border-radius: 999px;
-  background: var(--ink);
-}
-
-.ch-navLink {
-  min-height: var(--tap-target);
-  padding: 0 var(--space-l);
-  border-radius: 999px;
-  color: var(--on-ink);
-  font-weight: 600;
-  text-decoration: none;
-  justify-content: center;
-}
-
-@media (max-width: 29.99rem) {
-
-  .ch-navLink {
-    padding: 0 var(--space-m);
-  }
-}
-
-.ch-navLink:hover {
-  color: var(--on-ink);
-  background: var(--ink-hover);
-}
-
-.ch-navLink[aria-current="page"],
-.ch-navLink[aria-current="page"]:hover {
-  background: var(--ui-accent);
-  color: var(--on-ink);
+  width: 1.5rem;
+  height: 1.5rem;
 }
 
 /* ---------- Accessibility panel ---------- */
@@ -151,7 +213,7 @@ centred) from globals.css. */
 .ch-panel {
   position: absolute;
   top: calc(100% + var(--space-s));
-  left: 0;
+  right: 0;
   z-index: 20;
   width: min(22rem, calc(100vw - 2 * var(--space-m)));
   padding: var(--space-m);
@@ -160,7 +222,7 @@ centred) from globals.css. */
   gap: var(--space-m);
   background: var(--paper);
   color: var(--ink);
-  border: var(--gap-width) solid var(--ink);
+  border: var(--gap-width) solid var(--edge);
   border-radius: var(--sticker-radius);
   box-shadow: 0 0.75rem 2rem var(--shadow);
 }
@@ -204,14 +266,14 @@ centred) from globals.css. */
   align-items: center;
   justify-content: center;
   min-height: var(--tap-target);
-  border: var(--gap-width) solid var(--ink);
+  border: var(--gap-width) solid var(--edge);
   border-radius: 0.5rem;
   font-weight: 600;
 }
 
 .ch-segment input:checked + span {
   background: var(--ui-accent);
-  color: var(--on-ink);
+  color: var(--on-accent);
 }
 
 .ch-segment input:focus-visible + span {
@@ -260,7 +322,7 @@ centred) from globals.css. */
 .ch-action:hover:not(:disabled) {
   min-height: 6rem;
   width: 100%;
-  border: var(--gap-width) solid var(--ink);
+  border: var(--gap-width) solid var(--edge);
   border-radius: var(--sticker-radius);
   background: var(--ink);
   color: var(--on-ink);
@@ -285,11 +347,12 @@ centred) from globals.css. */
   -webkit-user-select: none;
 }
 
-/* Recording: purple fill with a purple pulse; the label also changes to "Recording…". */
+/* Recording: gold fill (dark text) with a gold pulse; the label also changes to "Recording…". */
 .ch-talkLive,
 .ch-talkLive:hover:not(:disabled) {
   background: var(--ui-accent);
   border-color: var(--ink);
+  color: var(--on-accent);
   animation: ch-recordPulse 1.2s ease-in-out infinite;
 }
 
@@ -327,7 +390,7 @@ html[data-reduce-motion="true"] .ch-talkLive:hover:not(:disabled) {
   height: 1rem;
   border-radius: 50%;
   background: var(--paper);
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   flex-shrink: 0;
 }
 
@@ -384,14 +447,14 @@ html[data-reduce-motion="true"] .ch-talkLive:hover:not(:disabled) {
   font-weight: 400;
   background: var(--paper);
   color: var(--ink);
-  border: var(--gap-width) solid var(--ink);
+  border: var(--gap-width) solid var(--edge);
   border-radius: var(--sticker-radius);
   transition: transform 150ms ease, box-shadow 150ms ease;
 }
 
 .ch-card:hover:not(:disabled) {
   transform: translateY(-3px);
-  box-shadow: 0 0.5rem 0 var(--ink);
+  box-shadow: 0 6px 18px var(--shadow);
 }
 
 /* Emergency: red border (plus the "Emergency" badge,
@@ -402,13 +465,13 @@ so it never relies on colour alone). */
 }
 
 .ch-cardEmergency:hover:not(:disabled) {
-  box-shadow: 0 0.5rem 0 var(--urgent-red);
+  box-shadow: 0 6px 18px var(--shadow);
 }
 
 .ch-strip {
   height: 1rem;
   flex-shrink: 0;
-  border-bottom: var(--gap-width) solid var(--ink);
+  border-bottom: var(--gap-width) solid var(--edge);
 }
 
 .ch-cardBody {
@@ -516,7 +579,7 @@ so it never relies on colour alone). */
   gap: var(--space-s);
   min-height: var(--tap-target);
   padding: 0.25rem 0.75rem 0.25rem 0.5rem;
-  border: var(--gap-width) solid var(--ink);
+  border: var(--gap-width) solid var(--edge);
   border-radius: 999px;
   color: var(--ink);
   font-weight: 600;
@@ -538,26 +601,12 @@ off-screen chips widen the whole page on phones. */
   background: var(--hover-grey);
 }
 
+/* Active entry: dark with light text, like the warehouse's selected segment. Its colour square
+   keeps the drawer colour. (No text ever sits on a drawer colour.) */
 .ch-catActive,
 .ch-catActive:hover {
-  box-shadow: 0 0.1875rem 0 var(--ink);
-}
-
-/* The colour classes fill the active entry; these keep its text AA on that fill (beats a:hover). */
-.ch-catActive.ch-blue,
-.ch-catActive.ch-purple,
-.ch-catActive.ch-urgent {
+  background: var(--ink);
   color: var(--on-ink);
-}
-
-.ch-catActive.ch-green,
-.ch-catActive.ch-lightBlue,
-.ch-catActive.ch-lime,
-.ch-catActive.ch-yellow,
-.ch-catActive.ch-grey,
-.ch-catActive.ch-cream,
-.ch-catActive.ch-white {
-  color: var(--ink);
 }
 
 .ch-catActiveAll,
@@ -607,7 +656,7 @@ off-screen chips widen the whole page on phones. */
     gap: var(--space-xs);
     overflow: visible;
     padding: var(--space-s);
-    border: var(--gap-width) solid var(--ink);
+    border: var(--gap-width) solid var(--edge);
     border-radius: var(--sticker-radius);
     background: var(--paper);
   }
@@ -642,7 +691,7 @@ off-screen chips widen the whole page on phones. */
   width: 1.25rem;
   height: 1.25rem;
   flex-shrink: 0;
-  border: var(--gap-width) solid var(--ink);
+  border: var(--gap-width) solid var(--edge);
   border-radius: 0.3125rem;
   font-size: 0.75rem;
   font-weight: 700;
@@ -657,11 +706,13 @@ off-screen chips widen the whole page on phones. */
 
 .ch-stickerAll {
   display: grid;
+  align-items: stretch; /* .ch-sticker centres, which would collapse the 2x2 rows */
+  justify-items: stretch;
   grid-template-columns: 1fr 1fr;
   grid-template-rows: 1fr 1fr;
   gap: 1px;
   overflow: hidden;
-  background: var(--ink);
+  background: var(--paper);
 }
 
 .ch-catActive .ch-sticker {
@@ -687,63 +738,53 @@ off-screen chips widen the whole page on phones. */
   display: inline-flex;
   align-items: center;
   gap: var(--space-xs);
-  padding: 0.125rem 0.625rem;
-  border: var(--gap-width) solid var(--ink);
-  border-radius: 0.5rem;
+  padding: 0.125rem 0.625rem 0.125rem 0.875rem;
+  border: var(--gap-width) solid var(--edge);
+  border-radius: 0.375rem;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: inset 0.375rem 0 0 var(--cat, var(--line)); /* the drawer colour as a stripe */
   font-size: var(--font-size-small);
   font-weight: 700;
   line-height: 1.5;
 }
 
-.ch-green {
-  background-color: var(--mx-green);
-  color: var(--ink);
+/* Drawer colours (the warehouse frames). Each class only sets --cat. */
+.ch-teal {
+  --cat: var(--drawer-money);
 }
 
-.ch-blue {
-  background-color: var(--mx-blue);
-  color: var(--on-ink);
-}
-
-.ch-lightBlue {
-  background-color: var(--mx-light-blue);
-  color: var(--ink);
-}
-
-.ch-lime {
-  background-color: var(--mx-lime);
-  color: var(--ink);
-}
-
-.ch-yellow {
-  background-color: var(--mx-yellow);
-  color: var(--ink);
-}
-
-.ch-grey {
-  background-color: var(--mx-grey);
-  color: var(--ink);
+.ch-rose {
+  --cat: var(--drawer-housing);
 }
 
 .ch-purple {
-  background-color: var(--mx-purple);
-  color: var(--on-ink);
+  --cat: var(--drawer-health);
 }
 
-.ch-cream {
-  background-color: var(--mx-cream);
-  color: var(--ink);
+.ch-amber {
+  --cat: var(--drawer-legal);
 }
 
-.ch-white {
-  background-color: var(--mx-white);
-  color: var(--ink);
+.ch-blue {
+  --cat: var(--drawer-other);
 }
 
-/* Urgency only: never a category. */
+.ch-olive {
+  --cat: var(--drawer-spare);
+}
+
+/* Urgency only: never a drawer. */
 .ch-urgent {
-  background-color: var(--urgent-red);
+  --cat: var(--urgent-red);
   color: var(--on-ink);
+}
+
+.ch-strip,
+.ch-modalStrip,
+.ch-sticker,
+.ch-stickerAll > span {
+  background-color: var(--cat, var(--line));
 }
 
 /* Colour-blind mode: icons show,
@@ -760,44 +801,31 @@ html[data-colour-blind="true"] .ch-strip {
   height: 1.5rem;
 }
 
-html[data-colour-blind="true"] .ch-pattern.ch-green {
-  background-image: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--ink) 45%, transparent) 0 3px, transparent 3px 10px);
+html[data-colour-blind="true"] .ch-pattern.ch-teal {
+  background-image: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--paper) 55%, transparent) 0 3px, transparent 3px 10px);
 }
 
-html[data-colour-blind="true"] .ch-pattern.ch-blue {
-  background-image: repeating-linear-gradient(0deg, color-mix(in srgb, var(--paper) 55%, transparent) 0 2px, transparent 2px 8px);
-}
-
-html[data-colour-blind="true"] .ch-pattern.ch-lightBlue {
-  background-image: radial-gradient(color-mix(in srgb, var(--ink) 55%, transparent) 2px, transparent 2.5px);
+html[data-colour-blind="true"] .ch-pattern.ch-rose {
+  background-image: radial-gradient(color-mix(in srgb, var(--paper) 55%, transparent) 2px, transparent 2.5px);
   background-size: 9px 9px;
 }
 
-html[data-colour-blind="true"] .ch-pattern.ch-lime {
-  background-image: repeating-linear-gradient(45deg, color-mix(in srgb, var(--ink) 45%, transparent) 0 3px, transparent 3px 10px);
+html[data-colour-blind="true"] .ch-pattern.ch-purple {
+  background-image: repeating-linear-gradient(0deg, color-mix(in srgb, var(--paper) 55%, transparent) 0 2px, transparent 2px 8px);
 }
 
-html[data-colour-blind="true"] .ch-pattern.ch-yellow {
+html[data-colour-blind="true"] .ch-pattern.ch-amber {
   background-image: repeating-linear-gradient(90deg, color-mix(in srgb, var(--ink) 45%, transparent) 0 2px, transparent 2px 9px);
 }
 
-html[data-colour-blind="true"] .ch-pattern.ch-grey {
-  background-image: repeating-linear-gradient(45deg, color-mix(in srgb, var(--ink) 35%, transparent) 0 2px, transparent 2px 6px),
-    repeating-linear-gradient(-45deg, color-mix(in srgb, var(--ink) 35%, transparent) 0 2px, transparent 2px 6px);
+html[data-colour-blind="true"] .ch-pattern.ch-blue {
+  background-image: repeating-linear-gradient(45deg, color-mix(in srgb, var(--paper) 55%, transparent) 0 2px, transparent 2px 6px),
+    repeating-linear-gradient(-45deg, color-mix(in srgb, var(--paper) 55%, transparent) 0 2px, transparent 2px 6px);
 }
 
-html[data-colour-blind="true"] .ch-pattern.ch-purple {
-  background-image: radial-gradient(color-mix(in srgb, var(--paper) 60%, transparent) 1.5px, transparent 2px);
-  background-size: 6px 6px;
-}
-
-html[data-colour-blind="true"] .ch-pattern.ch-cream {
-  background-image: repeating-linear-gradient(0deg, color-mix(in srgb, var(--ink) 30%, transparent) 0 1px, transparent 1px 5px),
-    repeating-linear-gradient(90deg, color-mix(in srgb, var(--ink) 30%, transparent) 0 1px, transparent 1px 5px);
-}
-
-html[data-colour-blind="true"] .ch-pattern.ch-white {
-  background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink) 25%, transparent) 0 1px, transparent 1px 7px);
+html[data-colour-blind="true"] .ch-pattern.ch-olive {
+  background-image: repeating-linear-gradient(0deg, color-mix(in srgb, var(--ink) 45%, transparent) 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--ink) 45%, transparent) 0 1px, transparent 1px 5px);
 }
 
 html[data-colour-blind="true"] .ch-pattern.ch-urgent {
@@ -819,7 +847,7 @@ html[data-colour-blind="true"] .ch-pattern.ch-urgent {
   align-items: center;
   gap: 0.25rem;
   padding: 0 0.5rem;
-  border: var(--gap-width) solid var(--ink);
+  border: var(--gap-width) solid var(--edge);
   border-radius: 999px;
   font-size: var(--font-size-small);
   font-weight: 700;
@@ -850,7 +878,7 @@ never colour alone. */
   width: min(42rem, calc(100vw - 2rem));
   max-height: calc(100vh - 2rem);
   padding: 0;
-  border: var(--gap-width) solid var(--ink);
+  border: var(--gap-width) solid var(--edge);
   border-radius: var(--sticker-radius);
   background: var(--paper);
   color: var(--ink);
@@ -884,7 +912,7 @@ never colour alone. */
 
 .ch-modalStrip {
   height: 0.75rem;
-  border-bottom: var(--gap-width) solid var(--ink);
+  border-bottom: var(--gap-width) solid var(--edge);
 }
 
 .ch-modalBody {
@@ -910,7 +938,7 @@ never colour alone. */
   min-width: 2.75rem;
   padding: 0;
   border-radius: 50%;
-  border: var(--gap-width) solid var(--ink);
+  border: var(--gap-width) solid var(--edge);
   background: var(--paper);
   color: var(--ink);
 }
@@ -944,7 +972,7 @@ never colour alone. */
   align-items: center;
   gap: var(--space-s);
   padding: var(--space-s) var(--space-m);
-  border: var(--gap-width) solid var(--ink);
+  border: var(--gap-width) solid var(--edge);
   border-radius: 0.5rem;
   font-weight: 600;
 }
@@ -1060,7 +1088,7 @@ carer view ---------- */
 }
 
 .ch-field input {
-  border: var(--gap-width) solid var(--ink);
+  border: var(--gap-width) solid var(--edge);
   border-radius: 0.5rem;
   background: var(--paper);
   color: var(--ink);
@@ -1071,7 +1099,7 @@ carer view ---------- */
 .ch-primaryButton:hover:not(:disabled),
 .ch-secondaryButton,
 .ch-secondaryButton:hover:not(:disabled) {
-  border: var(--gap-width) solid var(--ink);
+  border: var(--gap-width) solid var(--edge);
   border-radius: 0.5rem;
   font-weight: 700;
 }
@@ -1096,22 +1124,9 @@ carer view ---------- */
   color: var(--ink);
 }
 
-/* The "Out" control is a button: undo the global button look inside the dark pill. */
-button.ch-navLink,
-button.ch-navLink:hover:not(:disabled) {
-  border: 0;
-  background: transparent;
-  color: var(--on-ink);
-  font-weight: 600;
-}
-
-button.ch-navLink:hover:not(:disabled) {
-  background: var(--ink-hover);
-}
-
 .ch-loginPanel {
   padding: var(--space-l);
-  border: var(--gap-width) solid var(--ink);
+  border: var(--gap-width) solid var(--edge);
   border-radius: var(--sticker-radius);
   background: var(--paper);
   display: flex;
@@ -1152,10 +1167,11 @@ quieter card. */
   align-items: center;
   gap: var(--space-m);
   padding: var(--space-m) var(--space-l);
-  border: var(--gap-width) solid var(--ink);
+  border: 0;
   border-radius: var(--sticker-radius);
-  background: var(--ui-accent);
-  color: var(--on-ink);
+  background: var(--bar-bg);
+  color: var(--bar-text);
+  box-shadow: var(--card-shadow);
 }
 
 .ch-bannerIcon {
@@ -1189,7 +1205,7 @@ quieter card. */
   justify-content: flex-start;
   gap: var(--space-s);
   padding: var(--space-s) var(--space-m);
-  border: var(--gap-width) solid var(--ink);
+  border: var(--gap-width) solid var(--edge);
   border-radius: 0.5rem;
   background: var(--paper);
   color: var(--ink);
@@ -1231,36 +1247,33 @@ letter details and actions,
 backup,
 carer ---------- */
 
-.ch-topLeft {
-  display: flex;
-  align-items: center;
-  gap: var(--space-s);
-}
-
-/* Sync status: words plus a symbol,
-never colour alone. Neutral unless it failed (an error). */
+/* Sync status: the warehouse's chip. Words plus a symbol, never colour alone. */
 .ch-syncPill {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  min-height: 2.25rem;
-  padding: 0 0.75rem;
-  border: var(--gap-width) solid var(--ink);
-  border-radius: 999px;
-  background: var(--paper);
-  color: var(--ink);
+  margin: 0;
+  padding: 0.25rem 0.625rem;
+  border-radius: 4px;
+  background: var(--chip-wait-bg);
+  color: var(--chip-wait-text);
   font-size: var(--font-size-small);
-  font-weight: 600;
+  font-weight: 500;
+}
+
+.ch-syncPill.ch-syncOk {
+  background: var(--chip-ok-bg);
+  color: var(--chip-ok-text);
 }
 
 .ch-syncPill.ch-syncError {
-  border-color: var(--urgent-red);
-  color: var(--urgent-red);
+  background: var(--urgent-red);
+  color: var(--on-ink);
 }
 
 .ch-newBadge {
   background: var(--ui-accent);
-  color: var(--on-ink);
+  color: var(--on-accent);
 }
 
 .ch-actionRow {
@@ -1281,7 +1294,7 @@ never colour alone. Neutral unless it failed (an error). */
 }
 
 .ch-moveRow select {
-  border: var(--gap-width) solid var(--ink);
+  border: var(--gap-width) solid var(--edge);
   border-radius: 0.5rem;
   background: var(--paper);
   color: var(--ink);
@@ -1319,7 +1332,7 @@ never colour alone. Neutral unless it failed (an error). */
 
 .ch-flagItem {
   padding: var(--space-s) var(--space-m);
-  border-left: 0.25rem solid var(--ink);
+  border-left: 0.25rem solid var(--edge);
   background: var(--page-grey);
   border-radius: 0 0.5rem 0.5rem 0;
   display: flex;
@@ -1339,7 +1352,7 @@ never colour alone. Neutral unless it failed (an error). */
 
 .ch-scrambleBox {
   padding: var(--space-m);
-  border: var(--gap-width) solid var(--ink);
+  border: var(--gap-width) solid var(--edge);
   border-radius: 0.5rem;
   background: var(--page-grey);
   font-family: ui-monospace, Consolas, monospace;
@@ -1371,7 +1384,7 @@ never colour alone. Neutral unless it failed (an error). */
   align-self: flex-start;
   justify-content: center;
   padding: 0 var(--space-l);
-  border: var(--gap-width) solid var(--ink);
+  border: var(--gap-width) solid var(--edge);
   border-radius: 0.5rem;
   background: var(--ink);
   color: var(--on-ink);
@@ -1403,7 +1416,7 @@ never colour alone. Neutral unless it failed (an error). */
 .ch-confirmDialog {
   width: min(32rem, calc(100vw - 2rem));
   padding: var(--space-l);
-  border: var(--gap-width) solid var(--ink);
+  border: var(--gap-width) solid var(--edge);
   border-radius: var(--sticker-radius);
   background: var(--paper);
   color: var(--ink);
@@ -1432,4 +1445,169 @@ html[data-high-contrast="true"] .ch-moveRow select {
 html[data-high-contrast="true"] .ch-primaryLink {
   background: var(--hc-fg);
   color: var(--hc-bg);
+}
+
+/* ---------- Warehouse look: cards and panels ---------- */
+
+.ch-card,
+.ch-card:hover:not(:disabled),
+.ch-panel,
+.ch-placeholder,
+.ch-loginPanel,
+.ch-empty,
+.ch-alert,
+.ch-modal,
+.ch-confirmDialog {
+  border-color: var(--line);
+  box-shadow: var(--card-shadow);
+}
+
+.ch-card:hover:not(:disabled) {
+  box-shadow: 0 6px 18px var(--shadow);
+}
+
+.ch-cardEmergency,
+.ch-cardEmergency:hover:not(:disabled),
+.ch-modal.ch-modalEmergency {
+  border-color: var(--urgent-red);
+}
+
+@media (min-width: 64rem) {
+  .ch-catList {
+    border-color: var(--line);
+    box-shadow: var(--card-shadow);
+  }
+}
+
+.ch-alert {
+  border-left-color: var(--urgent-red);
+}
+
+.ch-soft {
+  background: var(--soft-grey);
+}
+
+/* ---------- Login ---------- */
+
+.ch-loginWrap {
+  width: 100%;
+  max-width: 30rem;
+  margin: var(--space-l) auto 0;
+}
+
+.ch-loginHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-m);
+}
+
+.ch-logoLarge {
+  display: grid;
+  grid-template-columns: repeat(2, 14px);
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.ch-logoLarge > span {
+  width: 14px;
+  height: 14px;
+  border-radius: 2px;
+}
+
+.ch-logoLarge > span:nth-child(1) {
+  background: var(--logo-1);
+}
+
+.ch-logoLarge > span:nth-child(2) {
+  background: var(--logo-2);
+}
+
+.ch-logoLarge > span:nth-child(3) {
+  background: var(--logo-3);
+}
+
+.ch-logoLarge > span:nth-child(4) {
+  background: var(--logo-4);
+}
+
+.ch-roleToggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  padding: 2px;
+  margin: 0;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+}
+
+.ch-roleToggle .ch-segment span {
+  border: 0;
+  border-radius: 4px;
+  color: var(--muted-ink);
+}
+
+.ch-roleToggle .ch-segment input:checked + span {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.ch-loginBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-m);
+}
+
+.ch-demoBox {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-s);
+  padding: var(--space-m);
+  border-radius: 6px;
+  background: var(--soft-grey);
+}
+
+/* Gold, like the warehouse's "Play load-in": the demo call to action. */
+.ch-accentLink,
+.ch-accentLink:hover {
+  justify-content: center;
+  padding: 0 var(--space-l);
+  border-radius: 6px;
+  background: var(--ui-accent);
+  color: var(--on-accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.ch-accentLink:hover {
+  background: color-mix(in srgb, var(--ui-accent) 85%, var(--ink));
+  color: var(--on-accent);
+}
+
+.ch-demoNote {
+  align-self: flex-start;
+  padding: 0.25rem 0.75rem;
+  border-radius: 4px;
+  background: var(--chip-wait-bg);
+  color: var(--chip-wait-text);
+  font-size: var(--font-size-small);
+  font-weight: 600;
+}
+
+html[data-high-contrast="true"] .ch-demoBox,
+html[data-high-contrast="true"] .ch-roleToggle,
+html[data-high-contrast="true"] .ch-demoNote {
+  background: var(--hc-bg);
+  color: var(--hc-fg);
+  border-color: var(--hc-fg);
+}
+
+html[data-high-contrast="true"] .ch-accentLink {
+  background: var(--hc-accent);
+  color: var(--hc-bg);
+}
+
+html[data-high-contrast="true"] .ch-topBar {
+  background: var(--hc-bg);
+  border-bottom: 2px solid var(--hc-fg);
 }

@@ -35,10 +35,10 @@ function hrefFor(basePath: string, id: CategoryFilter) {
 function AllSticker() {
   return (
     <span className={`${styles.sticker} ${styles.stickerAll}`} aria-hidden="true">
-      <span className={styles.green} />
-      <span className={styles.blue} />
-      <span className={styles.yellow} />
-      <span className={styles.lightBlue} />
+      <span className={styles.teal} />
+      <span className={styles.rose} />
+      <span className={styles.purple} />
+      <span className={styles.amber} />
     </span>
   );
 }

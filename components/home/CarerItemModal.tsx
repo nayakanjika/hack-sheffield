@@ -30,7 +30,7 @@ export default function CarerItemModal({ item, onClose }: Props) {
         onClose();
       }}
       labelledBy={titleId}
-      colour={item ? CATEGORIES[item.category].colour : "white"}
+      colour={item ? CATEGORIES[item.category].colour : "blue"}
       emergency={item ? isEmergency(item) : false}
     >
       {item && (

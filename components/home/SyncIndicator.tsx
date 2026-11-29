@@ -24,7 +24,11 @@ const ICON: Record<SyncState, string> = {
 export default function SyncIndicator() {
   const state = useSyncExternalStore(subscribeSyncState, getSyncState, () => "synced" as SyncState);
   return (
-    <p role="status" aria-live="polite" className={`${styles.syncPill} ${state === "error" ? styles.syncError : ""}`}>
+    <p
+      role="status"
+      aria-live="polite"
+      className={`${styles.syncPill} ${state === "error" ? styles.syncError : state === "synced" ? styles.syncOk : ""}`}
+    >
       <span aria-hidden="true">{ICON[state]}</span>
       <span>
         <span className="visually-hidden">Backup: </span>
