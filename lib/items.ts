@@ -1,7 +1,12 @@
-// Home screen data and helpers. Items live on the server (lib/store.ts); the browser reads and
-// changes them through /api/me/items. Swap the mock store for a real database without touching this.
+// View model for the home screen and the carer view, built from real letters (lib/letters.ts on the
+// device, or a carer's read-only copy of someone's box). Pure: no storage, no network, no lib/cube
+// import, so carer code can use it without touching the device's own box.
 
 import type { CategoryFilter, CategoryKey } from "./categories";
+import type { FileStatus, TreeNode } from "./cube/types";
+import { readableLetterType } from "./format";
+import { DRAWER_KEYS, drawerLabel } from "./modes";
+import type { DrawerKey, LetterRecord } from "./types";
 
 // Categories live in lib/categories.ts; re-exported so existing imports keep working.
 export { CATEGORIES, type Category, type CategoryKey } from "./categories";
@@ -9,48 +14,85 @@ export { CATEGORIES, type Category, type CategoryKey } from "./categories";
 export type ItemStatus = "todo" | "done";
 
 export interface Item {
+  /** The letter's node in the cube tree: what applyChange() takes. */
+  nodeId: number;
+  /** The record's own id (16 hex). */
   id: string;
+  /** Who sent it. */
   title: string;
+  /** "Council tax bill": also the short, carer-friendly summary. */
+  letterType: string;
   category: CategoryKey;
+  /** A few words to scan: the letter type and any forms. */
   summaryWords: string[];
-  /** ISO date, "YYYY-MM-DD". */
-  deadline: string;
+  /** ISO date, or null when the letter has no deadline. */
+  deadline: string | null;
+  /** The plain-language summary. */
   description: string;
-  /** Marked urgent by the sender or the user. Urgent and overdue items count as emergencies. */
-  urgent?: boolean;
+  /** A confirmed warning (fine, eviction, missed deadline): counts as an emergency until done. */
+  urgent: boolean;
+  /** Done = archived, or every to-do ticked. */
   status: ItemStatus;
-  /** Whether linked carers see this item (as a CarerItem, never in full). On by default for urgent items. */
-  sharedWithCarer: boolean;
-  /** Short carer-safe text the user can edit ("Bill due"). Empty: the carer sees "<Category> task". */
-  carerSummary?: string;
+  read: boolean;
+  archived: boolean;
+  todosDone: boolean[];
+  /** The full letter, for "Show full letter" and the user's own modal. */
+  record: LetterRecord;
 }
 
-/** What the user may change on an item. */
-export type ItemPatch = Partial<Pick<Item, "status" | "sharedWithCarer" | "carerSummary">>;
+const NO_STATUS: FileStatus = { read: false, archived: false, todosDone: [] };
 
-export class NotLoggedInError extends Error {}
-
-/** The signed-in user's items. Throws NotLoggedInError on 401/403, so the page can send them to /login. */
-export async function getItems(): Promise<Item[]> {
-  const res = await fetch("/api/me/items", { cache: "no-store" });
-  if (res.status === 401 || res.status === 403) throw new NotLoggedInError();
-  if (!res.ok) throw new Error(`Couldn't load items (${res.status})`);
-  return ((await res.json()) as { items: Item[] }).items;
+/**
+ * One filed letter → the card model. `drawer` is the drawer folder the letter is in now: moving a
+ * letter changes its folder, not record.drawer (which stays as the AI first filed it).
+ */
+export function toItem(record: LetterRecord, node: Pick<TreeNode, "id" | "status">, drawer?: DrawerKey): Item {
+  const status = node.status ?? NO_STATUS;
+  const todosDone = record.todos.map((_, i) => Boolean(status.todosDone[i]));
+  const allTicked = record.todos.length > 0 && todosDone.every(Boolean);
+  return {
+    nodeId: node.id,
+    id: record.id,
+    title: record.sender,
+    letterType: readableLetterType(record.letterType),
+    category: drawer ?? record.drawer,
+    summaryWords: [readableLetterType(record.letterType), ...record.forms.map((f) => f.name)].slice(0, 4),
+    deadline: record.deadline,
+    description: record.summary,
+    urgent: record.flags.some((f) => f.kind === "warning" && !f.uncertain),
+    status: status.archived || allTicked ? "done" : "todo",
+    read: status.read,
+    archived: status.archived,
+    todosDone,
+    record,
+  };
 }
 
-export async function updateItem(id: string, patch: ItemPatch): Promise<Item> {
-  const res = await fetch(`/api/me/items/${encodeURIComponent(id)}`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(patch),
-  });
-  if (!res.ok) throw new Error(`Couldn't save (${res.status})`);
-  return ((await res.json()) as { item: Item }).item;
+/** The drawer a folder name stands for (this mode's labels), if any. */
+function drawerForFolder(name: string): DrawerKey | undefined {
+  return DRAWER_KEYS.find((key) => drawerLabel(key) === name);
 }
 
-/** Whole days from today to the deadline (negative = overdue), or null if it isn't a valid date. */
-export function daysUntil(isoDate: string, today: Date = new Date()): number | null {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return null;
+/** Every file in a tree (a device's own box, or a carer's read-only copy), as items. */
+export function itemsFromTree(node: TreeNode, drawer?: DrawerKey): Item[] {
+  if (node.kind === "file") return node.record ? [toItem(node.record, node, drawer)] : [];
+  const here = node.parentId === 0 && node.id !== 0 ? (drawerForFolder(node.name) ?? drawer) : drawer;
+  return node.children.flatMap((child) => itemsFromTree(child, here));
+}
+
+/**
+ * True when the backup service couldn't be reached (network down, or the server failed: e.g. Solana
+ * isn't configured), as opposed to scrambles that don't match a backup.
+ */
+export function isServiceError(err: unknown): boolean {
+  if (err instanceof TypeError) return true; // fetch failed: offline or server unreachable
+  const status = (err as { status?: unknown } | null)?.status;
+  return typeof status === "number" && status >= 500;
+}
+
+/** Whole days from today to the deadline (negative = overdue), or null if there isn't a valid one. */
+export function daysUntil(isoDate: string | null, today: Date = new Date()): number | null {
+  if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return null;
   const [y, m, d] = isoDate.split("-").map(Number);
   const due = Date.UTC(y, m - 1, d);
   const now = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
@@ -60,24 +102,26 @@ export function daysUntil(isoDate: string, today: Date = new Date()): number | n
 /** Due within this many days (and not overdue) counts as "soon": the orange warning. */
 export const SOON_DAYS = 3;
 
-/** Emergency = marked urgent, or past its deadline. Shown in red, with the word "Emergency". */
-export function isEmergency(item: Pick<Item, "urgent" | "deadline" | "status">): boolean {
+type UrgencyInput = Pick<Item, "urgent" | "deadline" | "status">;
+
+/** Emergency = a confirmed warning, or past its deadline, and not done yet. */
+export function isEmergency(item: UrgencyInput): boolean {
   if (item.status === "done") return false;
   const days = daysUntil(item.deadline);
-  return Boolean(item.urgent) || (days !== null && days < 0);
+  return item.urgent || (days !== null && days < 0);
 }
 
 /** "emergency" (red), "soon" (orange, within 3 days) or "later" (no highlight). */
-export function urgency(item: Pick<Item, "urgent" | "deadline" | "status">): "emergency" | "soon" | "later" {
+export function urgency(item: UrgencyInput): "emergency" | "soon" | "later" {
   if (isEmergency(item)) return "emergency";
   if (item.status === "done") return "later";
   const days = daysUntil(item.deadline);
   return days !== null && days <= SOON_DAYS ? "soon" : "later";
 }
 
-/** "Mon 7 Dec" (short, for cards) or "Monday 7 December 2026" (long, for the modal). */
-export function formatDeadline(isoDate: string, style: "short" | "long"): string {
-  if (daysUntil(isoDate) === null) return isoDate;
+/** "Mon 7 Dec" (short) or "Monday 7 December 2026" (long); "No deadline" when there isn't one. */
+export function formatDeadline(isoDate: string | null, style: "short" | "long"): string {
+  if (!isoDate || daysUntil(isoDate) === null) return "No deadline";
   const [y, m, d] = isoDate.split("-").map(Number);
   const options: Intl.DateTimeFormatOptions =
     style === "short"
@@ -87,7 +131,7 @@ export function formatDeadline(isoDate: string, style: "short" | "long"): string
 }
 
 /** "Overdue by 2 days", "Due today", "Due tomorrow", "Due in 3 days", or null if it's further off. */
-export function urgencyLabel(isoDate: string): string | null {
+export function urgencyLabel(isoDate: string | null): string | null {
   const days = daysUntil(isoDate);
   if (days === null || days > SOON_DAYS) return null;
   if (days < 0) return days === -1 ? "Overdue by 1 day" : `Overdue by ${-days} days`;
@@ -95,35 +139,32 @@ export function urgencyLabel(isoDate: string): string | null {
   return days === 1 ? "Due tomorrow" : `Due in ${days} days`;
 }
 
-/** Anything the grid can sort and filter: a full Item, or a carer's CarerItem. */
-interface Filterable {
-  category: CategoryKey;
-  deadline: string;
-}
+/** Sort key: no deadline sorts last. */
+const deadlineKey = (item: { deadline: string | null }) => item.deadline ?? "9999-12-31";
 
 /**
- * Items for a sidebar filter: emergencies first in every view, then nearest deadline first.
- * `emergency` says which items count as emergencies (CarerItems carry their own flag).
+ * Items for a sidebar filter: emergencies first, then to-do before done, then nearest deadline.
+ * Archived letters are left out unless `includeArchived`.
  */
-export function filterItems<T extends Filterable>(
-  items: T[],
-  filter: CategoryFilter,
-  emergency: (item: T) => boolean = isEmergency as unknown as (item: T) => boolean,
-): T[] {
+export function filterItems(items: Item[], filter: CategoryFilter, includeArchived = false): Item[] {
   return items
-    .filter((item) => (filter === "all" ? true : filter === "emergency" ? emergency(item) : item.category === filter))
-    .sort((x, y) => Number(emergency(y)) - Number(emergency(x)) || x.deadline.localeCompare(y.deadline));
+    .filter((item) => includeArchived || !item.archived)
+    .filter((item) => (filter === "all" ? true : filter === "emergency" ? isEmergency(item) : item.category === filter))
+    .sort(
+      (x, y) =>
+        Number(isEmergency(y)) - Number(isEmergency(x)) ||
+        Number(x.status === "done") - Number(y.status === "done") ||
+        deadlineKey(x).localeCompare(deadlineKey(y)),
+    );
 }
 
-/** How many items each filter would show, for the sidebar counts. */
-export function countByCategory<T extends Filterable>(
-  items: T[],
-  emergency: (item: T) => boolean = isEmergency as unknown as (item: T) => boolean,
-): Record<CategoryFilter, number> {
-  const counts = { all: items.length, emergency: 0 } as Record<CategoryFilter, number>;
-  for (const item of items) {
+/** How many items each filter would show (archived left out), for the sidebar counts. */
+export function countByCategory(items: Item[]): Record<CategoryFilter, number> {
+  const shown = items.filter((item) => !item.archived);
+  const counts = { all: shown.length, emergency: 0 } as Record<CategoryFilter, number>;
+  for (const item of shown) {
     counts[item.category] = (counts[item.category] ?? 0) + 1;
-    if (emergency(item)) counts.emergency += 1;
+    if (isEmergency(item)) counts.emergency += 1;
   }
   return counts;
 }

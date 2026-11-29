@@ -9,7 +9,7 @@ import { styles } from "./styles";
 interface Props {
   filter: CategoryFilter;
   counts: Partial<Record<CategoryFilter, number>>;
-  /** Page the links point at: "/home" for the user, "/carer-view" for a carer. */
+  /** Page the links point at: "/home" for the user, "/carer" for a carer. */
   basePath?: string;
 }
 

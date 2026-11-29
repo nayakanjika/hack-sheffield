@@ -1,7 +1,10 @@
 /* Logged-in home. Every colour comes from a token in app/globals.css: no hex values here.
-   Colour means a category (Megaminx palette) or urgency (red = emergency, orange = due soon). Nothing else.
-   A plain stylesheet with "ch-" (cube home) class names, not a CSS Module: next.config.ts sends every
-   *.css file through Tailwind as global CSS, which drops CSS Module class names.
+   Colour means a category (Megaminx palette) or urgency (red = emergency,
+orange = due soon). Nothing else.
+   A plain stylesheet with "ch-" (cube home) class names,
+not a CSS Module: next.config.ts sends every
+   *.css file through Tailwind as global CSS,
+which drops CSS Module class names.
    Every button sets its own :hover because globals.css has a generic button:hover. */
 
 /* ---------- Page ---------- */
@@ -22,7 +25,8 @@
   gap: var(--space-l);
 }
 
-/* Undo the global "main" column (40rem, centred) from globals.css. */
+/* Undo the global "main" column (40rem,
+centred) from globals.css. */
 .ch-main {
   max-width: none;
   margin: 0;
@@ -125,6 +129,7 @@
 }
 
 @media (max-width: 29.99rem) {
+
   .ch-navLink {
     padding: 0 var(--space-m);
   }
@@ -245,6 +250,7 @@
 }
 
 @media (max-width: 29.99rem) {
+
   .ch-actions {
     grid-template-columns: 1fr;
   }
@@ -288,16 +294,19 @@
 }
 
 @keyframes ch-recordPulse {
+
   0%,
   100% {
     box-shadow: 0 0 0 0 color-mix(in srgb, var(--ui-accent) 60%, transparent);
   }
+
   50% {
     box-shadow: 0 0 0 0.875rem color-mix(in srgb, var(--ui-accent) 0%, transparent);
   }
 }
 
-/* Reduce motion: a steady purple glow instead of the pulse (the :hover form too, or it would win). */
+/* Reduce motion: a steady purple glow instead of the pulse (the :hover form too,
+or it would win). */
 html[data-reduce-motion="true"] .ch-talkLive,
 html[data-reduce-motion="true"] .ch-talkLive:hover:not(:disabled) {
   animation: none;
@@ -305,6 +314,7 @@ html[data-reduce-motion="true"] .ch-talkLive:hover:not(:disabled) {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .ch-talkLive,
   .ch-talkLive:hover:not(:disabled) {
     animation: none;
@@ -342,12 +352,14 @@ html[data-reduce-motion="true"] .ch-talkLive:hover:not(:disabled) {
 }
 
 @media (min-width: 40rem) {
+
   .ch-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (min-width: 64rem) {
+
   .ch-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -382,7 +394,8 @@ html[data-reduce-motion="true"] .ch-talkLive:hover:not(:disabled) {
   box-shadow: 0 0.5rem 0 var(--ink);
 }
 
-/* Emergency: red border (plus the "Emergency" badge, so it never relies on colour alone). */
+/* Emergency: red border (plus the "Emergency" badge,
+so it never relies on colour alone). */
 .ch-cardEmergency,
 .ch-cardEmergency:hover:not(:disabled) {
   border: 0.25rem solid var(--urgent-red);
@@ -462,6 +475,7 @@ html[data-reduce-motion="true"] .ch-talkLive:hover:not(:disabled) {
 }
 
 @media (min-width: 64rem) {
+
   .ch-browse {
     grid-template-columns: minmax(0, 1fr) 15rem; /* sidebar about 240px at default text size */
     grid-template-areas: "main side";
@@ -510,9 +524,11 @@ html[data-reduce-motion="true"] .ch-talkLive:hover:not(:disabled) {
   white-space: nowrap;
 }
 
-/* Background on the base rule only, so an active entry keeps its colour on hover.
+/* Background on the base rule only,
+so an active entry keeps its colour on hover.
    position: relative keeps the screen-reader-only "items" text inside the scrolling row;
-   without it, off-screen chips widen the whole page on phones. */
+   without it,
+off-screen chips widen the whole page on phones. */
 .ch-catLink {
   position: relative;
   background: var(--paper);
@@ -585,6 +601,7 @@ html[data-reduce-motion="true"] .ch-talkLive:hover:not(:disabled) {
 
 /* Desktop: a vertical sidebar of full-width rows. */
 @media (min-width: 64rem) {
+
   .ch-catList {
     flex-direction: column;
     gap: var(--space-xs);
@@ -729,7 +746,8 @@ html[data-reduce-motion="true"] .ch-talkLive:hover:not(:disabled) {
   color: var(--on-ink);
 }
 
-/* Colour-blind mode: icons show, and every colour gets its own pattern. */
+/* Colour-blind mode: icons show,
+and every colour gets its own pattern. */
 .ch-cbIcon {
   display: none;
 }
@@ -813,7 +831,8 @@ html[data-colour-blind="true"] .ch-pattern.ch-urgent {
   color: var(--ink);
 }
 
-/* Always the warning icon and the word "Emergency", never colour alone. */
+/* Always the warning icon and the word "Emergency",
+never colour alone. */
 .ch-emergency {
   background: var(--urgent-red);
   color: var(--on-ink);
@@ -851,10 +870,12 @@ html[data-colour-blind="true"] .ch-pattern.ch-urgent {
 }
 
 @keyframes ch-modalIn {
+
   from {
     opacity: 0;
     transform: translateY(0.75rem) scale(0.98);
   }
+
   to {
     opacity: 1;
     transform: none;
@@ -917,23 +938,6 @@ html[data-colour-blind="true"] .ch-pattern.ch-urgent {
   color: var(--muted-ink);
 }
 
-.ch-tags {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-xs);
-}
-
-.ch-tag {
-  padding: 0.125rem 0.625rem;
-  border: 1px solid var(--ink);
-  border-radius: 999px;
-  background: var(--page-grey);
-  font-size: var(--font-size-small);
-}
-
 .ch-deadlineBox {
   display: flex;
   flex-wrap: wrap;
@@ -964,7 +968,6 @@ html[data-high-contrast="true"] .ch-alert,
 html[data-high-contrast="true"] .ch-placeholder,
 html[data-high-contrast="true"] .ch-settingsButton,
 html[data-high-contrast="true"] .ch-closeButton,
-html[data-high-contrast="true"] .ch-tag,
 html[data-high-contrast="true"] .ch-catList,
 html[data-high-contrast="true"] .ch-catLink:not(.ch-catActive),
 html[data-high-contrast="true"] .ch-deadlineBox.ch-plain {
@@ -1030,7 +1033,10 @@ html[data-high-contrast="true"] .ch-modal::backdrop {
   background: var(--hc-scrim);
 }
 
-/* ---------- Carer: login, sharing controls, linked carers, carer view ---------- */
+/* ---------- Carer: login,
+sharing controls,
+linked carers,
+carer view ---------- */
 
 .ch-subheading {
   display: flex;
@@ -1103,29 +1109,6 @@ button.ch-navLink:hover:not(:disabled) {
   background: var(--ink-hover);
 }
 
-/* Login */
-.ch-loginWrap {
-  width: 100%;
-  max-width: 32rem;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-m);
-}
-
-.ch-roleToggle {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-xs);
-}
-
-.ch-roleToggle legend {
-  grid-column: 1 / -1;
-  font-weight: 700;
-  font-size: var(--font-size-body);
-  margin-bottom: var(--space-xs);
-}
-
 .ch-loginPanel {
   padding: var(--space-l);
   border: var(--gap-width) solid var(--ink);
@@ -1136,21 +1119,10 @@ button.ch-navLink:hover:not(:disabled) {
   gap: var(--space-m);
 }
 
-.ch-loginTitle {
-  font-size: var(--font-size-h2);
-}
-
 .ch-loginForm {
   display: flex;
   flex-direction: column;
   gap: var(--space-m);
-}
-
-.ch-codeInput {
-  max-width: 12rem;
-  font-size: 1.5rem;
-  letter-spacing: 0.2em;
-  font-variant-numeric: tabular-nums;
 }
 
 /* Sharing controls in the user's modal */
@@ -1162,25 +1134,8 @@ button.ch-navLink:hover:not(:disabled) {
   border-top: 1px solid var(--hover-grey);
 }
 
-.ch-switchLabel {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-s);
-  font-weight: 600;
-}
-
-/* "Visible to carer" eye on shared cards */
-.ch-sharedMark {
-  display: inline-flex;
-  align-items: center;
-  margin-left: auto;
-  padding: 0.125rem 0.375rem;
-  border: 1px solid var(--ink);
-  border-radius: 999px;
-  color: var(--ink);
-}
-
-/* Done items: neutral badge, quieter card. */
+/* Done items: neutral badge,
+quieter card. */
 .ch-doneBadge {
   background: var(--paper);
   color: var(--ink);
@@ -1189,56 +1144,6 @@ button.ch-navLink:hover:not(:disabled) {
 .ch-cardDone .ch-cardTitle {
   text-decoration: line-through;
   text-decoration-thickness: 2px;
-}
-
-/* Linked carers */
-.ch-carerList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-s);
-}
-
-.ch-carerRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-s);
-  padding: var(--space-s) var(--space-m);
-  border: var(--gap-width) solid var(--ink);
-  border-radius: 0.5rem;
-}
-
-.ch-carerName {
-  font-weight: 700;
-}
-
-.ch-confirmRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-xs);
-}
-
-.ch-inviteBox {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-s);
-  padding-top: var(--space-m);
-  border-top: 1px solid var(--hover-grey);
-}
-
-.ch-inviteCode {
-  padding: 0 var(--space-s);
-  border: var(--gap-width) solid var(--ink);
-  border-radius: 0.5rem;
-  background: var(--page-grey);
-  font-size: 1.5rem;
-  letter-spacing: 0.15em;
-  font-variant-numeric: tabular-nums;
 }
 
 /* Carer view */
@@ -1305,12 +1210,9 @@ button.ch-navLink:hover:not(:disabled) {
 }
 
 html[data-high-contrast="true"] .ch-loginPanel,
-html[data-high-contrast="true"] .ch-carerRow,
 html[data-high-contrast="true"] .ch-upcomingRow,
 html[data-high-contrast="true"] .ch-secondaryButton,
 html[data-high-contrast="true"] .ch-field input,
-html[data-high-contrast="true"] .ch-inviteCode,
-html[data-high-contrast="true"] .ch-sharedMark,
 html[data-high-contrast="true"] .ch-doneBadge,
 html[data-high-contrast="true"] .ch-carerBanner {
   background: var(--hc-bg);
@@ -1322,4 +1224,212 @@ html[data-high-contrast="true"] .ch-primaryButton {
   background: var(--hc-fg);
   color: var(--hc-bg);
   border-color: var(--hc-fg);
+}
+
+/* ---------- Real data: sync status,
+letter details and actions,
+backup,
+carer ---------- */
+
+.ch-topLeft {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+}
+
+/* Sync status: words plus a symbol,
+never colour alone. Neutral unless it failed (an error). */
+.ch-syncPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.25rem;
+  padding: 0 0.75rem;
+  border: var(--gap-width) solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--font-size-small);
+  font-weight: 600;
+}
+
+.ch-syncPill.ch-syncError {
+  border-color: var(--urgent-red);
+  color: var(--urgent-red);
+}
+
+.ch-newBadge {
+  background: var(--ui-accent);
+  color: var(--on-ink);
+}
+
+.ch-actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-s);
+}
+
+.ch-moveRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-s);
+}
+
+.ch-moveRow label {
+  font-weight: 600;
+}
+
+.ch-moveRow select {
+  border: var(--gap-width) solid var(--ink);
+  border-radius: 0.5rem;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.ch-todoList,
+.ch-flagList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-s);
+}
+
+.ch-todoRow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-s);
+  min-height: var(--tap-target);
+}
+
+.ch-todoRow input {
+  width: 1.5rem;
+  height: 1.5rem;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  margin: 0.15rem 0 0;
+  accent-color: var(--ui-accent);
+}
+
+.ch-todoDone {
+  text-decoration: line-through;
+}
+
+.ch-flagItem {
+  padding: var(--space-s) var(--space-m);
+  border-left: 0.25rem solid var(--ink);
+  background: var(--page-grey);
+  border-radius: 0 0.5rem 0.5rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.ch-quote {
+  margin: 0;
+  font-style: italic;
+}
+
+.ch-scrambleInput {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 1.125rem;
+}
+
+.ch-scrambleBox {
+  padding: var(--space-m);
+  border: var(--gap-width) solid var(--ink);
+  border-radius: 0.5rem;
+  background: var(--page-grey);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 1.375rem;
+  line-height: 1.8;
+  word-spacing: 0.4em;
+}
+
+.ch-consentRow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-s);
+  min-height: var(--tap-target);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ch-consentRow input {
+  width: 1.5rem;
+  height: 1.5rem;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  margin: 0.15rem 0 0;
+  accent-color: var(--ui-accent);
+}
+
+.ch-primaryLink,
+.ch-primaryLink:hover {
+  align-self: flex-start;
+  justify-content: center;
+  padding: 0 var(--space-l);
+  border: var(--gap-width) solid var(--ink);
+  border-radius: 0.5rem;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.ch-primaryLink:hover {
+  background: var(--ink-hover);
+}
+
+.ch-bannerText {
+  flex: 1;
+}
+
+.ch-bannerButton,
+.ch-bannerButton:hover:not(:disabled) {
+  border: var(--gap-width) solid var(--on-ink);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--on-ink);
+  font-weight: 700;
+}
+
+.ch-bannerButton:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--paper) 15%, transparent);
+}
+
+.ch-confirmDialog {
+  width: min(32rem, calc(100vw - 2rem));
+  padding: var(--space-l);
+  border: var(--gap-width) solid var(--ink);
+  border-radius: var(--sticker-radius);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.ch-confirmDialog[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-m);
+}
+
+.ch-confirmDialog::backdrop {
+  background: var(--scrim);
+}
+
+html[data-high-contrast="true"] .ch-syncPill,
+html[data-high-contrast="true"] .ch-flagItem,
+html[data-high-contrast="true"] .ch-scrambleBox,
+html[data-high-contrast="true"] .ch-confirmDialog,
+html[data-high-contrast="true"] .ch-moveRow select {
+  background: var(--hc-bg);
+  color: var(--hc-fg);
+  border-color: var(--hc-fg);
+}
+
+html[data-high-contrast="true"] .ch-primaryLink {
+  background: var(--hc-fg);
+  color: var(--hc-bg);
 }
